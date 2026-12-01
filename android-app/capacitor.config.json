@@ -1,0 +1,15 @@
+{
+  "appId": "tn.elhana.superette",
+  "appName": "Superette El Hana",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#f2f5f8",
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

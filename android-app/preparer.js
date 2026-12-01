@@ -1,0 +1,19 @@
+// Prépare le projet Android créé par « npx cap add android » : icônes, version, signature, permissions.
+const fs = require('fs'), path = require('path');
+const A = path.join(__dirname, 'android', 'app'), V = require('./package.json').version;
+const code = V.split('.').map(Number).reduce((a, n) => a * 100 + n, 0);
+let g = fs.readFileSync(path.join(A, 'build.gradle'), 'utf8');
+g = g.replace(/versionCode \d+/, 'versionCode ' + code).replace(/versionName "[^"]*"/, 'versionName "' + V + '"');
+if (!/signingConfigs/.test(g)) g = g.replace(/buildTypes \{\s*release \{/, m => "signingConfigs {\n        release {\n            storeFile file('../../cle/elhana.jks')\n            storePassword 'T-o37EAqY8QYbac_scpwn1To'\n            keyAlias 'elhana'\n            keyPassword 'T-o37EAqY8QYbac_scpwn1To'\n        }\n    }\n    " + m + "\n            signingConfig signingConfigs.release");
+if (!/signingConfig signingConfigs\.release/.test(g)) throw new Error('signature non ajoutée');
+fs.writeFileSync(path.join(A, 'build.gradle'), g);
+const man = path.join(A, 'src', 'main', 'AndroidManifest.xml'); let m = fs.readFileSync(man, 'utf8');
+if (!/android\.permission\.CAMERA/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
+if (!/mlkit\.vision\.DEPENDENCIES/.test(m)) m = m.replace(/<\/application>/, '        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />\n    </application>');
+fs.writeFileSync(man, m);
+const R = path.join(A, 'src', 'main', 'res'), S = path.join(__dirname, 'res');
+for (const d of fs.readdirSync(S)) for (const f of fs.readdirSync(path.join(S, d))) { fs.mkdirSync(path.join(R, d), { recursive: true }); fs.copyFileSync(path.join(S, d, f), path.join(R, d, f)); }
+const bg = path.join(R, 'values', 'ic_launcher_background.xml');
+fs.writeFileSync(bg, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n');
+const sty = path.join(R, 'values', 'styles.xml'); if (fs.existsSync(sty)) { let s = fs.readFileSync(sty, 'utf8'); if (!/colorPrimaryDark/.test(s)) s = s.replace(/(<style name="AppTheme"[^>]*>)/, '$1\n        <item name="colorPrimaryDark">#0f2a44</item>\n        <item name="android:statusBarColor">#0f2a44</item>'); fs.writeFileSync(sty, s); }
+console.log('Projet préparé : version ' + V + ' (code ' + code + ')');
