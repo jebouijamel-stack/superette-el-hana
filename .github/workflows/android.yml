@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: 'android-app/package.json' }
       - name: Installer Capacitor
         run: npm install --no-audit --no-fund
       - name: Créer le projet Android
@@ -32,7 +32,13 @@ jobs:
         run: grep -q nativePromise node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js
       - name: Fabriquer l'APK
         working-directory: android-app/android
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3 4; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Essai $i échoué (serveur occupé ?), nouvel essai dans $((i*45)) s"; sleep $((i*45))
+          done
+          exit 1
       - name: Publier sur GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
