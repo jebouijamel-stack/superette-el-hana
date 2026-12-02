@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -302,15 +302,24 @@ function ecranPrix(m) {
    <div class="row">${vign(p)}<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(p.nom)}</div><div style="font-size:13px;color:var(--s)">${esc(cat(p) || 'Sans catégorie')}${p.code ? ' · ' + esc(p.code) : ''}</div></div><a href="${ARTICLE(p)}" style="font-size:14px;font-weight:700">Fiche</a></div>
    <div class="seg"><button data-act="ptype" data-t="achat" class="${PRIX.type === 'achat' ? 'on' : ''}">Prix d’achat</button><button data-act="ptype" data-t="vente" class="${PRIX.type === 'vente' ? 'on' : ''}">Prix de vente</button></div>
    <div class="row" style="align-items:stretch"><div class="kpi w" style="flex:1"><small>PRIX ACTUEL</small><b style="font-size:21.5px;color:var(--s)">${act ? f3(act) : '—'}</b></div>
-    <label class="kpi" style="flex:1.4;background:var(--w);border:2px solid var(--v)"><small style="color:var(--vf)">NOUVEAU PRIX (DT)</small><input id="np" inputmode="decimal" autocomplete="off" value="${act ? f3(act) : ''}" style="width:100%;border:0;outline:0;background:none;font-size:27.5px;font-weight:800;color:var(--f);padding:0" autofocus></label></div>
-   <div class="row">${['-0.1', '+0.1', '+0.5'].map(d => `<button class="btn grow" style="height:48px;color:var(--f);font-weight:800" data-act="pdelta" data-d="${d}">${d.replace('.', ',').replace('-', '− ').replace('+', '+ ')}00</button>`).join('')}</div>
+    <label class="kpi" style="flex:1.4;background:var(--w);border:2px solid var(--v)"><small style="color:var(--vf)">NOUVEAU PRIX (DT)</small><input class="nb" id="np" inputmode="decimal" autocomplete="off" value="${act ? f3(act) : ''}" style="width:100%;border:0;outline:0;background:none;font-size:27.5px;font-weight:800;color:var(--f);padding:0" autofocus></label></div>
+   <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge (%)</span><span class="in"><input id="pm" class="nb" inputmode="decimal" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('parr', ARR_T[ARR], 'parr')}</div></div>
+   <div class="row" style="gap:6px;margin-top:-2px">${[20, 25, 30, 35, 40].map(x => `<button class="chip" style="flex:1;padding:0 4px" data-act="pmq" data-m="${x}">${x} %</button>`).join('')}</div>
    <div class="row" style="justify-content:space-between;font-size:14px;color:var(--s)" id="pben"></div></section>
    <button class="btn ok w" style="height:58px;font-size:18px" data-act="psave">Enregistrer et envoyer au magasin</button>
    <button class="btn w" data-act="scanprix">${ic('scan', 20)}Scanner l’article suivant</button>`;
   const np = $('np'), ben = () => { const n = num(np.value), a = PRIX.type === 'achat' ? n : ach, v = PRIX.type === 'vente' ? n : ven;
-    $('pben').innerHTML = PRIX.type === 'vente' ? `<span>Prix d’achat : ${f3(ach)} DT</span><b style="color:${v - a >= 0 ? 'var(--vf)' : 'var(--r)'}">Bénéfice : ${isFinite(v) && v ? f3(v - a) : '—'} DT</b>` : `<span>Prix de vente : ${ven ? f3(ven) : '—'} DT</span><b style="color:${ven - a >= 0 ? 'var(--vf)' : 'var(--r)'}">Bénéfice : ${ven && isFinite(a) ? f3(ven - a) : '—'} DT</b>`; };
-  np.addEventListener('input', ben); np.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sauverPrix(); } }); ben();
+    $('pben').innerHTML = PRIX.type === 'vente' ? `<span>Prix d’achat : ${f3(ach)}</span><b style="color:${v - a >= 0 ? 'var(--vf)' : 'var(--r)'}">Bénéfice : ${isFinite(v) && v ? f3(v - a) : '—'}</b>` : `<span>Prix de vente : ${ven ? f3(ven) : '—'}</span><b style="color:${ven - a >= 0 ? 'var(--vf)' : 'var(--r)'}">Bénéfice : ${ven && isFinite(a) ? f3(ven - a) : '—'}</b>`; };
+  const pm = $('pm'), margeDe = () => { const n = num(np.value); if (PRIX.type === 'vente') return ach > 0 && n > 0 ? (n - ach) / ach * 100 : NaN; return n > 0 && ven > 0 ? (ven - n) / n * 100 : NaN; };
+  const majM = () => { const g = margeDe(); pm.value = isFinite(g) ? String(Math.round(g * 10) / 10).replace('.', ',') : ''; };
+  PRIX.marge = m => { if (!isFinite(m)) return; if (PRIX.type === 'vente') { if (!(ach > 0)) { toast('Prix d’achat inconnu : impossible de calculer avec la marge'); return; } np.value = f3(versHaut(ach * (1 + m / 100), ARR)); }
+    else { if (!(ven > 0)) { toast('Prix de vente inconnu'); return; } np.value = f3(versHaut(ven / (1 + m / 100), ARR)); } ben(); };
+  PRIX.arrondir = () => { const n = num(np.value); if (n > 0) { np.value = f3(versHaut(n, ARR)); ben(); majM(); } };
+  pm.addEventListener('input', () => { const m = num(pm.value); if (isFinite(m)) PRIX.marge(m); });
+  np.addEventListener('input', () => { ben(); majM(); }); np.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sauverPrix(); } }); ben(); majM();
 }
+let ARR = LS.get('arr', 0.05); const ARR_T = { 0.001: 'Aucun', 0.01: '0,010', 0.05: '0,050', 0.1: '0,100', 0.5: '0,500' };
+const versHaut = (v, st) => st > 0.001 ? r3(Math.ceil(r3(v) / st - 1e-9) * st) : r3(v);
 function sauverPrix() {
   const p = trouverId(PRIX.id), np = $('np'); if (!p || !np) return; const n = num(np.value);
   if (!isFinite(n) || n < 0 || n > 1e6) { toast('Prix invalide'); np.focus(); return; }
@@ -333,15 +342,15 @@ function form(p, nouveau, pre) {
   <label class="fld" id="lCode"><span>Code-barres</span><span class="in"><input id="fCode" inputmode="numeric" autocomplete="off" value="${v(p ? p.code : codeP)}" placeholder="Scanner ou saisir"><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" data-act="scancode" aria-label="Scanner">${ic('scan', 20)}</button></span></label>
   <span class="hint" id="hCode"></span>
   <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
-  <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input id="fAch" inputmode="decimal" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input id="fVen" inputmode="decimal" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
+  <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
   <div class="kpis" id="fK"></div>
-  <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label><label class="fld"><span>Pièces par carton</span><span class="in"><input id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label></div>
+  <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label><label class="fld"><span>Pièces par carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
   ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
 }
 function brancherForm(m) {
   const k = () => { const a = num($('fAch').value), v = num($('fVen').value); const ok = isFinite(a) && isFinite(v) && a > 0 && v > 0;
-    $('fK').innerHTML = `<div class="kpi v"><small>BÉNÉFICE</small><b>${ok ? f3(v - a) : '—'} DT</b></div><div class="kpi b"><small>MARGE ACHAT</small><b>${ok ? Math.round((v - a) / a * 1000) / 10 + ' %' : '— %'}</b></div><div class="kpi b"><small>MARGE VENTE</small><b>${ok ? Math.round((v - a) / v * 1000) / 10 + ' %' : '— %'}</b></div>`.replace(/(\d)\.(\d) %/g, '$1,$2 %'); };
+    $('fK').innerHTML = `<div class="kpi v"><small>BÉNÉFICE</small><b>${ok ? f3(v - a) : '—'}</b></div><div class="kpi b"><small>MARGE VENTE</small><b>${ok ? Math.round((v - a) / v * 1000) / 10 + ' %' : '— %'}</b></div>`.replace(/(\d)\.(\d) %/g, '$1,$2 %'); };
   ['fAch', 'fVen'].forEach(i => $(i).addEventListener('input', k)); k();
   const sauf = BROUILLON.id ? trouverId(BROUILLON.id) : null;
   const vc = () => { const c = $('fCode').value.trim(), h = $('hCode'); $('lCode').classList.remove('err');
@@ -559,7 +568,8 @@ document.addEventListener('click', e => {
     scaninv: () => { CONTINU = true; boucleCamera(); },
     invadd: () => { const p = trouverId(t.dataset.id); if (!p) return; const q = $('invQ'); if (q) { q.value = ''; const ac = $('invAc'); if (ac) { ac.hidden = true; ac.innerHTML = ''; } } ajouterInv(p); },
     ptype: () => { PRIX.type = t.dataset.t; rendre(); },
-    pdelta: () => { const np = $('np'), n = (num(np.value) || 0) + Number(t.dataset.d); np.value = f3(Math.max(0, n)); np.dispatchEvent(new Event('input')); },
+    pmq: () => { const pm = $('pm'); if (!pm || !PRIX.marge) return; pm.value = t.dataset.m; PRIX.marge(Number(t.dataset.m)); },
+    parr: () => choisir('Arrondi du prix', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; LS.set('arr', v); const b = $('parr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const pm = $('pm'), m = pm ? num(pm.value) : NaN; if (isFinite(m) && PRIX.marge) PRIX.marge(m); else if (PRIX.arrondir) PRIX.arrondir(); }),
     psave: sauverPrix,
     scancode: async () => { const c = await scanner(); if (c) { $('fCode').value = c; $('fCode').dispatchEvent(new Event('input')); } },
     photo: async () => { const d = await photo(); if (d) { BROUILLON.photo = d; $('ph').innerHTML = `<img alt="" src="${d}">`; } },

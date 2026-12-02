@@ -167,3 +167,9 @@ html[data-theme="dark"] .ca-c{color:#b9c7d6}
 .kpi.noir small{font-size:14px;font-weight:700;color:#bdbdbd}
 .kpi.noir b{font-size:34px;font-weight:800;color:#fff;margin-top:4px;font-variant-numeric:tabular-nums}
 html[data-theme="dark"] .kpi.noir{background:#141312;border:1px solid #3a3430}
+/* chiffres alignés à droite (sauf code-barres) */
+input.nb,.fld input.nb{text-align:right;font-variant-numeric:tabular-nums}
+.qty{text-align:right!important;padding:0 18px}
+.kpi b{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td.c{text-align:right}
+.it .px,.ca-px{text-align:right}
