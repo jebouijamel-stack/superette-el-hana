@@ -1,6 +1,6 @@
 {
   "name": "superette-el-hana-android",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Superette El Hana — application Android (prix, articles, inventaire)",
   "dependencies": {

@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -334,13 +334,14 @@ function sauverPrix() {
 /* --- Fiche (modifier) et Ajouter --- */
 function form(p, nouveau, pre) {
   const e = p ? ex(p) : {}, cats = categories();
-  BROUILLON = { id: p ? idA(p) : '', photo: null };
+  BROUILLON = { id: p ? idA(p) : '', photo: null, codes: p ? codesOf(p).filter(c => c !== p.code) : [] };
   const v = (x, d) => esc(x == null ? d || '' : x);
   const nomP = pre && pre.nom || '', codeP = pre && pre.code || '';
   return `<div class="row" style="align-items:flex-start"><button type="button" class="photo" data-act="photo" id="ph" aria-label="Photo"${p && p.pid ? ` data-ph="${esc(p.pid)}"` : ''}>${ic('cam', 26)}Photo</button>
    <div class="grow" style="display:flex;flex-direction:column;gap:6px"><label class="fld"><span>Nom</span><span class="in"><input id="fNom" autocomplete="off" autocapitalize="words" value="${v(p ? p.nom : nomP)}" placeholder="Ex. : Air Fresh Nassim"></span></label><span class="hint" id="hNom">Majuscules mises automatiquement</span></div></div>
   <label class="fld" id="lCode"><span>Code-barres</span><span class="in"><input id="fCode" inputmode="numeric" autocomplete="off" value="${v(p ? p.code : codeP)}" placeholder="Scanner ou saisir"><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" data-act="scancode" aria-label="Scanner">${ic('scan', 20)}</button></span></label>
   <span class="hint" id="hCode"></span>
+  <div class="fld"><span>Autres codes-barres du même produit</span><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div>
   <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
   <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
   <div class="kpis" id="fK"></div>
@@ -357,15 +358,33 @@ function brancherForm(m) {
     if (!c) { h.className = 'hint'; h.textContent = 'Sans code-barres, l’article est reconnu par son nom.'; return true; }
     const cf = conflit([c], sauf); if (cf) { h.className = 'hint ko'; h.innerHTML = 'Ce code-barres existe déjà : « ' + esc(cf.o.nom) + ' »'; $('lCode').classList.add('err'); return false; }
     h.className = 'hint ok'; h.innerHTML = ic('check', 14, 'currentColor', 3) + ' Code libre : aucun autre article ne l’utilise'; return true; };
-  $('fCode').addEventListener('input', vc); vc(); BROUILLON.vc = vc;
+  $('fCode').addEventListener('input', vc); vc(); BROUILLON.vc = vc; dessCodes();
   $('fNom').addEventListener('blur', () => { const v = propre($('fNom').value); if (v !== $('fNom').value) $('fNom').value = v; });
 
+}
+function dessCodes() {
+  const el = $('fCodes'); if (!el) return; const C = BROUILLON.codes;
+  el.style.display = C.length ? '' : 'none';
+  el.innerHTML = C.map((c, i) => `<div class="it" style="min-height:52px;padding:6px 8px 6px 14px">${ic('scan', 20, '#E8590C')}<span class="tx"><span class="n" style="font-weight:600;font-variant-numeric:tabular-nums">${esc(c)}</span></span><button type="button" class="mini" style="background:var(--rp);color:var(--r);width:40px;height:40px" data-act="delcode" data-i="${i}" aria-label="Retirer ce code">${ic('x', 20)}</button></div>`).join('');
+}
+function ajouterCode() {
+  feuille(`<h3>Ajouter un code-barres</h3><label class="fld"><span class="in"><input id="nCode" inputmode="numeric" autocomplete="off" placeholder="Scanner ou saisir" autofocus><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" id="nScan" aria-label="Scanner">${ic('scan', 20)}</button></span></label><span class="hint" id="nH"></span><div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Ajouter</button></div>`, b => {
+    const q = b.querySelector('#nCode'), h = b.querySelector('#nH'), sauf = BROUILLON.id ? trouverId(BROUILLON.id) : null;
+    const ok = () => { const c = q.value.trim().replace(/\s/g, ''); if (!c) { q.focus(); return; } if (!/^[\w-]{1,40}$/.test(c)) { h.className = 'hint ko'; h.textContent = 'Code-barres invalide'; return; }
+      const n = normCode(c), main = $('fCode').value.trim();
+      if ((main && normCode(main) === n) || BROUILLON.codes.some(x => normCode(x) === n)) { h.className = 'hint ko'; h.textContent = 'Ce code est déjà sur ce produit'; return; }
+      const cf = conflit([c], sauf); if (cf) { h.className = 'hint ko'; h.innerHTML = 'Ce code-barres existe déjà : « ' + esc(cf.o.nom) + ' »'; return; }
+      BROUILLON.codes.push(c); fermer(); dessCodes(); toast('Code ajouté — pensez à enregistrer'); };
+    b.querySelector('#nScan').onclick = async () => { const c = await scanner(); if (c) { q.value = c; ok(); } };
+    b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = ok; q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); });
 }
 function lireForm() {
   const nom = propre($('fNom').value), code = $('fCode').value.trim().replace(/\s/g, ''), a = num($('fAch').value), v = num($('fVen').value);
   if (!nom) { toast('Le nom est obligatoire'); $('fNom').focus(); return null; }
   if (code && !/^[\w-]{1,40}$/.test(code)) { toast('Code-barres invalide'); $('fCode').focus(); return null; }
   if (!BROUILLON.vc()) { toast('Ce code-barres est déjà utilisé par un autre article'); $('fCode').focus(); return null; }
+  if (code && BROUILLON.codes.some(x => normCode(x) === normCode(code))) BROUILLON.codes = BROUILLON.codes.filter(x => normCode(x) !== normCode(code));
+  { const cf = conflit(BROUILLON.codes, BROUILLON.id ? trouverId(BROUILLON.id) : null); if (cf) { toast('Le code ' + cf.c + ' est déjà utilisé par « ' + cf.o.nom + ' »'); return null; } }
   if ($('fAch').value.trim() && !(isFinite(a) && a >= 0)) { toast('Prix d’achat invalide'); $('fAch').focus(); return null; }
   if ($('fVen').value.trim() && !(isFinite(v) && v >= 0)) { toast('Prix de vente invalide'); $('fVen').focus(); return null; }
   const ct = parseInt($('fCt').value, 10);
@@ -388,12 +407,12 @@ function sauverArticle(nouveau) {
   const F = lireForm(); if (!F) return;
   const old = nouveau ? null : trouverId(BROUILLON.id); if (!nouveau && !old) { toast('Article introuvable'); return; }
   const base = old ? Object.assign({}, old) : { code: '', nom: '', prix: 0, codes: [] };
-  const p = Object.assign(base, { nom: F.nom, code: F.code, prix: F.prix }); if (!Array.isArray(p.codes)) p.codes = [];
+  const p = Object.assign(base, { nom: F.nom, code: F.code, prix: F.prix }); const garde = new Set(BROUILLON.codes); p.codes = BROUILLON.codes.slice();
   if (F.un) p.un = F.un; else delete p.un; if (F.carton) p.carton = F.carton; else delete p.carton;
   const photos = {}; if (BROUILLON.photo) { if (!p.pid) p.pid = nouvPid(); photos[p.pid] = BROUILLON.photo; }
   if (nouveau && !F.code && L.some(q => !q.code && q.nom === F.nom)) { toast('Un article sans code-barres porte déjà ce nom'); return; }
   if (!nouveau && !F.code && L.some(q => q !== old && !q.code && q.nom === F.nom)) { toast('Un autre article sans code-barres porte déjà ce nom'); return; }
-  const e0 = old ? ex(old) : {}, e = Object.assign({ poids: false, codes: [] }, e0, { cat: F.cat || e0.cat || '', poids: F.poids, pv: F.pv });
+  const e0 = old ? ex(old) : {}, e = Object.assign({ poids: false, codes: [] }, e0, { cat: F.cat || e0.cat || '', poids: F.poids, pv: F.pv }); e.codes = (Array.isArray(e0.codes) ? e0.codes : []).filter(c => garde.has(c)); if (!e.codes.length && !e0.codes) e.codes = [];
   const msg = { extra: { [cleA(p)]: e }, photos };
   if (old && (idA(old) !== idA(p) || cleA(old) !== cleA(p))) msg.remplace = [{ ancien: idA(old), ancienCle: cleA(old), p }]; else msg.liste = [p];
   if (old && JSON.stringify(old) === JSON.stringify(p) && JSON.stringify(e0) === JSON.stringify(e) && !BROUILLON.photo) { toast('Aucun changement'); return; }
@@ -574,6 +593,8 @@ document.addEventListener('click', e => {
     scancode: async () => { const c = await scanner(); if (c) { $('fCode').value = c; $('fCode').dispatchEvent(new Event('input')); } },
     photo: async () => { const d = await photo(); if (d) { BROUILLON.photo = d; $('ph').innerHTML = `<img alt="" src="${d}">`; } },
     vider: () => { BROUILLON = null; aller('ajout'); rendre(); toast('Champs vidés'); },
+    addcode: ajouterCode,
+    delcode: () => { const c = BROUILLON.codes[+t.dataset.i]; if (c == null) return; confirmer('Retirer ce code-barres ?', esc(c), 'Retirer', () => { BROUILLON.codes.splice(+t.dataset.i, 1); dessCodes(); toast('Code retiré — pensez à enregistrer'); }, true); },
     asave: () => sauverArticle(true), fsave: () => sauverArticle(false),
     onglet: () => { ONGLET = t.dataset.o; rendre(); },
     iq: () => { if (!I) return; const n = r3(I.quantite + Number(t.dataset.d)); if (n <= 0) { confirmer('Retirer la ligne ?', esc(I.nom), 'Retirer', () => { INV.lignes.splice(+t.dataset.i, 1); LS.set('inv', INV); rendre(true); }, true); return; } I.quantite = n; LS.set('inv', INV); rendre(true); },
