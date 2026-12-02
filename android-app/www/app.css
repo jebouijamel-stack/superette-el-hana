@@ -162,3 +162,8 @@ html[data-theme="dark"] input::placeholder{color:#8f857c}
 .ca-px{align-self:flex-start;flex:none;font-size:19.5px;font-weight:800;color:var(--vf);font-variant-numeric:tabular-nums}
 html[data-theme="dark"] .ca{border-color:#3a3430}
 html[data-theme="dark"] .ca-c{color:#b9c7d6}
+
+.kpi.noir{background:#2B2B2B;border-radius:20px;padding:16px 18px}
+.kpi.noir small{font-size:14px;font-weight:700;color:#bdbdbd}
+.kpi.noir b{font-size:34px;font-weight:800;color:#fff;margin-top:4px;font-variant-numeric:tabular-nums}
+html[data-theme="dark"] .kpi.noir{background:#141312;border:1px solid #3a3430}

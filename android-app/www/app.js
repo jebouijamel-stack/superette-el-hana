@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -444,7 +444,7 @@ function ecranInventaire(m) {
     return `<tr data-act="iligne" data-i="${i}"><td><b>${esc(p ? p.nom : l.nom)}</b></td><td class="c">${String(l.quantite).replace('.', ',')}</td><td class="r">${f3(px)}</td><td class="r"><b>${f3(t)}</b></td></tr>`; });
   m.innerHTML = `<div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="invQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom de l’article…"></label><div class="ac-l" id="invAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scaninv" aria-label="Scanner avec la caméra (en continu)">${ic('cam')}</button></div>
   <div class="row" style="gap:8px;font-size:13.5px;color:var(--s);margin-top:-4px"><span class="dot"></span><span><b style="color:var(--t)">Prêt à scanner</b> : douchette directement, ou caméra en continu ${ic('cam', 14)}</span></div>
-  <div class="kpis"><div class="kpi w"><small>VALEUR TOTALE</small><b style="font-size:22.5px;color:var(--t)">${f3(val)}</b></div></div>
+  <div class="kpis"><div class="kpi noir"><small>Valeur totale</small><b>${f3(val)}</b></div></div>
   ${rows.length ? `<div class="card" style="overflow:hidden"><table class="tbl"><colgroup><col><col style="width:13%"><col style="width:19%"><col style="width:22%"></colgroup><thead><tr><th>Produit</th><th>Qté</th><th>Prix</th><th>Total</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td colspan="3">TOTAL</td><td class="r">${f3(val)}</td></tr></tfoot></table></div>
   <div class="empty" style="padding:4px 8px;font-size:13px">Un article modifié (nom, prix) se met à jour ici aussitôt.</div>
   <div class="row"><button class="btn grow" data-act="invpdf">${ic('print', 20)}PDF à imprimer</button><button class="btn ok" style="flex:1.2" data-act="invfin">${ic('send', 20, '#fff')}Envoyer au PC</button></div>` : '<div class="card empty">Tapez le nom d’un article ou scannez son code-barres pour commencer à compter.</div>'}
