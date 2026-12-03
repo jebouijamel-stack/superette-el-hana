@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ let OUT = LS.get('out', []);             // messages pas encore envoyés
 let SENT = LS.get('sent', []);           // messages envoyés (gardés jusqu'à confirmation du magasin)
 let INV = LS.get('inv', { d: Date.now(), lignes: [] });
 let INVH = LS.get('invh', []);
-let REC = LS.get('rec', []);
+let REC = []; try { localStorage.removeItem('eh_rec'); } catch (e) {}
 let ST = LS.get('st', { ok: 0, err: '', essai: 0, catT: 0, photosH: {} });
 let L = [], X = {}, IDX = [];            // vue effective (catalogue + changements en route)
 
@@ -138,7 +138,7 @@ function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (asyn
     if (meta.photos && meta.photos.seaux) { let n = 0; for (const [b, h] of Object.entries(meta.photos.seaux)) { if (ST.photosH[b] === h) continue; if (n++ >= 6) break; const o = await relais({ a: 'b', b }); await PH.putMany(o || {}); ST.photosH[b] = h; LS.set('st', ST); chg = true; } if (n > 6) setTimeout(() => synchro(), 1500); }
     ST.ok = Date.now(); ST.err = '';
   } catch (e) { ST.err = String(e && e.message || e); }
-  ST.essai = Date.now(); LS.set('st', ST);
+  ST.essai = Date.now(); LS.set('st', ST); purgerHier();
   if (chg) recalculer(); rendre(true);
 })().finally(() => { SYNC = null; if (ENCORE) { ENCORE = false; setTimeout(() => synchro(), 300); } }); return SYNC; }
 function planifier() { clearInterval(tSync); tSync = setInterval(() => { if (document.visibilityState === 'visible') synchro(); }, 45000); }
@@ -211,7 +211,9 @@ async function relier(txt) {
 }
 
 /* --- Accueil --- */
-function derniers(n) { return OUT.slice().reverse().concat(SENT.slice().reverse()).slice(0, n); }
+const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function derniers(n) { const m0 = minuit(); return OUT.slice().reverse().concat(SENT.slice().reverse().filter(m => (m.envoye || m.t || 0) >= m0)).slice(0, n); }
+function purgerHier() { const m0 = minuit(), ap = new Set((CAT && CAT.applique) || []), av = SENT.length; SENT = SENT.filter(m => (m.envoye || m.t || 0) >= m0 || !ap.has(m.id)); if (SENT.length !== av) LS.set('sent', SENT); }
 function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.det || [])[0] || {};
   return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
 /* icônes 3D de l'accueil (dégradés, reflets et ombres) */
@@ -258,18 +260,18 @@ function ecranAccueil(m) {
 let SAI = { p: null };
 function ecranSaisie(m) {
   entete('Exécuter inventaire', 'Saisie produit par produit', 'accueil');
-  const derniers = INV.lignes.slice(0, 5);
+  const derniers = INV.lignes.slice(0, 1);
   m.innerHTML = `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
    <div class="fld"><span>Code-barres ou nom du produit</span><div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="sQ" type="search" enterkeyhint="next" autocomplete="off" placeholder="Scanner ou taper…"></label><div class="ac-l" id="sAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scansai" aria-label="Scanner avec la caméra">${ic('cam')}</button></div></div>
    <div id="sSel"></div>
    <label class="fld gros"><span>Quantité</span><span class="in"><input id="sQte" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0"></span></label>
    <button class="btn ok w" style="height:58px;font-size:18px" data-act="saival">${ic('check', 22, '#fff')}Valider</button></div>
-  <div class="row" style="justify-content:space-between;margin-top:4px"><span class="lbl">Dernières saisies</span><a href="#inventaire" style="font-size:13px;font-weight:700">Voir le tableau (${INV.lignes.length})</a></div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><span class="lbl">Dernière saisie</span><a href="#inventaire" style="font-size:13px;font-weight:700">Voir le tableau (${INV.lignes.length})</a></div>
   <div class="list">${derniers.length ? derniers.map(l => { const p = ligneInvP(l); return `<div class="it"><span class="tx"><span class="n">${esc(p ? p.nom : l.nom)}</span></span><span class="px"><b>${String(l.quantite).replace('.', ',')}</b></span></div>`; }).join('') : '<div class="empty">Aucune saisie pour l’instant.</div>'}</div>`;
   const q = $('sQ'), ac = $('sAc'), qt = $('sQte');
   dessSel();
   q.addEventListener('input', () => { if (SAI.p && q.value !== SAI.p.nom) { SAI.p = null; dessSel(); } const v = q.value.trim(); if (v.length < 2 || SAI.p) { ac.hidden = true; return; }
-    const r = chercher(v, '', 8); ac.innerHTML = r.res.map(p => `<button data-act="saisel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
+    const r = chercher(v, '', 150); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produit${r.total > 1 ? 's' : ''}${r.total > 150 ? ' — précisez le nom' : ''}</div>` : '') + r.res.map(p => `<button data-act="saisel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
   q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); if (!v) return;
     const p = parCode(v) || (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })();
     if (p) choisirSaisie(p); else if (/^\d{4,}$/.test(v)) inconnu(v); });
@@ -327,10 +329,9 @@ function ecranRecherche(m) {
   const cible = { prix: 'Changer un prix', inventaire: 'Inventaire' }[Q.cible] || 'Articles';
   entete('Recherche par nom', cible, Q.cible === 'prix' ? 'prix' : Q.cible === 'inventaire' ? 'inventaire' : 'articles', `<button class="ib" data-act="scanfiche" aria-label="Scanner">${ic('scan')}</button>`);
   m.innerHTML = `<label class="search">${ic('search', 20)}<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Tapez une partie du nom…" value="${esc(Q.q)}" autofocus></label>
-  <div class="chips" id="rec">${REC.map(x => `<button class="chip" data-act="rec" data-q="${esc(x)}">${ic('clock', 14, '#7a6f66')} ${esc(x)}</button>`).join('')}</div>
   <div id="res"></div>`;
   const q = $('q'), maj = () => { Q.q = q.value; resultats(); };
-  q.addEventListener('input', maj); q.addEventListener('change', () => { const v = q.value.trim(); if (v.length >= 2) { REC = [v].concat(REC.filter(x => x !== v)).slice(0, 6); LS.set('rec', REC); } });
+  q.addEventListener('input', maj);
   resultats();
   setTimeout(() => q.focus(), 60);
 }
@@ -604,7 +605,7 @@ function ecranSynchro(m) {
   m.innerHTML = `<section class="card" style="padding:14px"><div class="row"><span class="mini v" style="width:44px;height:44px">${ic('sync', 24)}</span><div class="grow"><div style="font-weight:800;font-size:17px">Synchronisation</div><div style="font-size:13px;font-weight:700;color:${ST.err ? 'var(--r)' : 'var(--vf)'}">${ST.err ? esc(ST.err) : CAT ? 'À jour · ' + esc(depuis(ST.ok)) : 'En attente du catalogue'}</div></div></div>
    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><div class="kpi w"><small>ARTICLES</small><b>${L.length.toLocaleString('fr-FR')}</b></div><div class="kpi w"><small>PHOTOS</small><b>${nbPh}/32 paquets</b></div><div class="kpi w"><small>EN ATTENTE</small><b>${OUT.length}</b></div></div>
    <button class="btn pri w" style="margin-top:12px" data-act="syncnow">Synchroniser maintenant</button></section>
-  <div class="lbl">Historique des changements</div><div class="list">${ch.length ? ch.map(ligneChangement).join('') : '<div class="empty">Aucun changement envoyé.</div>'}</div>
+  <div class="lbl">Changements d’aujourd’hui</div><div class="list">${ch.length ? ch.map(ligneChangement).join('') : '<div class="empty">Aucun changement aujourd’hui. L’historique s’efface chaque nuit à minuit.</div>'}</div>
   <div class="list"><div class="it"><span class="mini v">${ic('user', 20)}</span><span class="tx"><span class="n">Relais Google</span><span class="d" style="word-break:break-all">${esc((CFG.u || '').replace(/^https:\/\/script\.google\.com\/macros\/s\//, '…/').slice(0, 40))}…</span></span></div>
    <button class="it" data-act="relier"><span class="mini o">${ic('qr', 20)}</span><span class="tx"><span class="n">Relier de nouveau</span><span class="d">Scanner un nouveau QR code du PC magasin</span></span></button>
    <button class="it" data-act="theme"><span class="mini v">${ic('moon', 20)}</span><span class="tx"><span class="n">Affichage : ${{ auto: 'automatique (comme le téléphone)', light: 'mode clair', dark: 'mode sombre' }[THEME]}</span><span class="d">Mode clair ou mode sombre</span></span>${ic('chev', 20)}</button>
@@ -689,7 +690,8 @@ function appliquerTheme() { const d = THEME === 'dark' || (THEME === 'auto' && m
   if (natif) { plug('StatusBar', 'setBackgroundColor', { color: c }).catch(() => {}); plug('StatusBar', 'setStyle', { style: 'DARK' }).catch(() => {}); } }
 if (mqS && mqS.addEventListener) mqS.addEventListener('change', () => { if (THEME === 'auto') appliquerTheme(); });
 appliquerTheme();
-route(); recalculer(); rendre(); planifier();
+purgerHier(); route(); recalculer(); rendre(); planifier();
+(function aMinuit() { setTimeout(() => { purgerHier(); rendre(true); aMinuit(); }, Math.max(1000, minuit() + 864e5 - Date.now() + 2000)); })();
 if (CFG) synchro();
 setTimeout(() => { const t = LS.get('majT', 0); if (Date.now() - t > 6 * 3600e3) { LS.set('majT', Date.now()); verifierMaj(false); } }, 4000);
 window.__eh = { get L() { return L; }, get X() { return X; }, get OUT() { return OUT; }, get SENT() { return SENT; }, get INV() { return INV; }, synchro, chercher, relier, recalculer };
