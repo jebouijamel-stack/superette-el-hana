@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.0.4';
+const VERSION = '1.1.0';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -182,7 +182,7 @@ function rendre(doux) {
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
   if (!CFG) { ecranLiaison(m); return; }
-  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranPrix, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro }[R.r] || ecranAccueil;
+  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro }[R.r] || ecranAccueil;
   E(m); vignettes(m); if (doux) m.scrollTop = top;
 }
 function majEtatSync() { const e = document.querySelector('[data-etat]'); if (e) e.outerHTML = carteEtat(); }
@@ -214,16 +214,78 @@ async function relier(txt) {
 function derniers(n) { return OUT.slice().reverse().concat(SENT.slice().reverse()).slice(0, n); }
 function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.det || [])[0] || {};
   return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
+/* icônes 3D de l'accueil (dégradés, reflets et ombres) */
+const IC3D = {
+  produits: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="t1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset=".5" stop-color="#F0712A"/><stop offset="1" stop-color="#B8390A"/></linearGradient><linearGradient id="t2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b6b6b"/><stop offset="1" stop-color="#232323"/></linearGradient><linearGradient id="t3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="t4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
+   <ellipse cx="50" cy="88" rx="30" ry="4.5" fill="#000" opacity=".13"/>
+   <g filter="url(#t4)"><path d="M30 14h26l30 30-26 26-30-30z" fill="url(#t2)" stroke="url(#t2)" stroke-width="7" stroke-linejoin="round" transform="translate(-2 4)"/>
+   <path d="M16 24h28l32 32-26 26-34-34z" fill="url(#t1)" stroke="url(#t1)" stroke-width="8" stroke-linejoin="round"/>
+   <path d="M16 24h28l14 14c-10 2-24 0-42-6z" fill="url(#t3)" opacity=".8"/>
+   <circle cx="29" cy="37" r="6" fill="#fff"/><circle cx="29" cy="37" r="3.2" fill="#B8390A"/>
+   <path d="M40 58l10-10M46 64l14-14" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/></g></svg>`,
+  inventaire: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="i1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><linearGradient id="i2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe6dc"/></linearGradient><linearGradient id="i3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#C2410C"/></linearGradient><filter id="i4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#000" flood-opacity=".35"/></filter></defs>
+   <ellipse cx="48" cy="89" rx="28" ry="4.5" fill="#000" opacity=".13"/>
+   <g filter="url(#i4)"><rect x="18" y="14" width="60" height="72" rx="10" fill="url(#i1)"/><rect x="24" y="22" width="48" height="58" rx="5" fill="url(#i2)"/>
+   <rect x="34" y="8" width="28" height="14" rx="5" fill="url(#i3)"/><rect x="40" y="11" width="16" height="4" rx="2" fill="#fff" opacity=".6"/>
+   <path d="M30 37l4 4 7-8M30 52l4 4 7-8M30 67l4 4 7-8" stroke="#E8590C" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M46 37h20M46 52h20M46 67h14" stroke="#9a8f86" stroke-width="3.6" stroke-linecap="round"/><rect x="18" y="14" width="60" height="10" rx="10" fill="#fff" opacity=".08"/></g></svg>`,
+  saisie: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ece3d9"/></linearGradient><linearGradient id="s2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#C2410C"/></linearGradient><linearGradient id="s3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a1f" stop-opacity="0"/><stop offset=".5" stop-color="#ff3d00"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></linearGradient><filter id="s4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#000" flood-opacity=".3"/></filter><filter id="s5"><feGaussianBlur stdDeviation="2"/></filter></defs>
+   <ellipse cx="48" cy="88" rx="30" ry="4.5" fill="#000" opacity=".13"/>
+   <g filter="url(#s4)"><rect x="16" y="22" width="64" height="52" rx="9" fill="url(#s1)"/>
+   <g fill="#2B2B2B"><rect x="25" y="31" width="3" height="30"/><rect x="31" y="31" width="5" height="30"/><rect x="39" y="31" width="2" height="30"/><rect x="44" y="31" width="4" height="30"/><rect x="51" y="31" width="2" height="30"/><rect x="56" y="31" width="5" height="30"/><rect x="64" y="31" width="2" height="30"/><rect x="68" y="31" width="3" height="30"/></g>
+   <path d="M10 18v-6a4 4 0 0 1 4-4h8M74 8h8a4 4 0 0 1 4 4v6M86 74v6a4 4 0 0 1-4 4h-8M22 84h-8a4 4 0 0 1-4-4v-6" stroke="url(#s2)" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+   <rect x="8" y="44" width="80" height="6" rx="3" fill="url(#s3)" filter="url(#s5)"/><rect x="12" y="46" width="72" height="2" rx="1" fill="#ff2a00"/></svg>`,
+  nouveau: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="n1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC59C"/><stop offset="1" stop-color="#FF9A5C"/></linearGradient><linearGradient id="n2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0712A"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="n3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2410C"/><stop offset="1" stop-color="#8f2f08"/></linearGradient><linearGradient id="n4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><filter id="n5" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
+   <ellipse cx="46" cy="88" rx="30" ry="4.5" fill="#000" opacity=".13"/>
+   <g filter="url(#n5)"><path d="M44 14l30 14-30 14-30-14z" fill="url(#n1)"/><path d="M14 28l30 14v36L14 64z" fill="url(#n2)"/><path d="M44 42l30-14v36L44 78z" fill="url(#n3)"/>
+   <path d="M29 21l30 14v10l-6-3v-10L23 18z" fill="#fff" opacity=".55"/><path d="M14 28l30 14 30-14" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none"/>
+   <circle cx="70" cy="68" r="15" fill="url(#n4)" stroke="#fff" stroke-width="3"/><path d="M70 61v14M63 68h14" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></g></svg>`
+};
 function ecranAccueil(m) {
   const sb = document.documentElement.getAttribute('data-theme') === 'dark';
-  entete('SUPERETTE EL HANA', 'Gestion des prix et des articles', '', `<button class="ib" data-act="sombre" aria-label="${sb ? 'Passer en mode clair' : 'Passer en mode sombre'}">${ic(sb ? 'sun' : 'moon', 22)}</button>`);
-  const ch = derniers(4);
-  m.innerHTML = `<a class="search" href="#recherche">${ic('search', 20)}Chercher parmi ${L.length.toLocaleString('fr-FR')} articles (nom)</a>
-  <a class="big vert" href="#prix"><span class="i">${ic('scan', 28, '#fff')}</span><span class="grow"><b>Changer un prix</b><small>Scanner l’article avec la caméra</small></span>${ic('chev', 22, '#fff')}</a>
-  <div class="row"><a class="sm bleu" href="#ajout"><span class="i">${ic('plus', 24, '#fff')}</span>Ajouter un produit</a><a class="sm orange" href="#inventaire"><span class="i">${ic('box', 24, '#fff')}</span>Inventaire</a></div>
-  <div class="row" style="justify-content:space-between;margin-top:4px"><span class="lbl">Mes derniers changements</span>${ch.length ? '<a href="#synchro" style="font-size:14px;font-weight:700">Tout voir</a>' : ''}</div>
-  <div class="list">${ch.length ? ch.map(ligneChangement).join('') : '<div class="empty">Aucun changement pour l’instant. Les prix et articles que vous changez ici partent tout seuls au PC magasin.</div>'}</div>
-  ${carteEtat()}`;
+  entete('SUPERETTE EL HANA', 'Gestion des produits et inventaire', '', `<a class="ib" href="#synchro" aria-label="Synchronisation">${ic('sync', 22)}</a><button class="ib" data-act="sombre" aria-label="${sb ? 'Passer en mode clair' : 'Passer en mode sombre'}">${ic(sb ? 'sun' : 'moon', 22)}</button>`);
+  const n = INV.lignes.length;
+  const T = (href, ico, t, d) => `<a class="t3d" href="${href}"><span class="t3d-i">${IC3D[ico]}</span><b>${t}</b><small>${d}</small></a>`;
+  m.innerHTML = `<div class="t3ds">
+   ${T('#articles', 'produits', 'Liste des produits', 'Consulter ou modifier')}
+   ${T('#inventaire', 'inventaire', 'Inventaire', n ? n + ' produit' + (n > 1 ? 's' : '') + ' saisi' + (n > 1 ? 's' : '') : 'Tableau des résultats')}
+   ${T('#saisie', 'saisie', 'Exécuter inventaire', 'Code-barres ou nom, quantité')}
+   ${T('#ajout', 'nouveau', 'Nouveau produit', 'Achat et vente')}
+  </div>${ST.err ? `<a href="#synchro" class="warn" style="text-decoration:none">${ic('sync', 18)}<span>Pas de liaison avec le PC magasin : ${esc(ST.err)}</span></a>` : ''}`;
+}
+
+/* --- Exécuter l'inventaire : code-barres ou nom, quantité, Valider --- */
+let SAI = { p: null };
+function ecranSaisie(m) {
+  entete('Exécuter inventaire', 'Saisie produit par produit', 'accueil');
+  const derniers = INV.lignes.slice(0, 5);
+  m.innerHTML = `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+   <div class="fld"><span>Code-barres ou nom du produit</span><div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="sQ" type="search" enterkeyhint="next" autocomplete="off" placeholder="Scanner ou taper…"></label><div class="ac-l" id="sAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scansai" aria-label="Scanner avec la caméra">${ic('cam')}</button></div></div>
+   <div id="sSel"></div>
+   <label class="fld gros"><span>Quantité</span><span class="in"><input id="sQte" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0"></span></label>
+   <button class="btn ok w" style="height:58px;font-size:18px" data-act="saival">${ic('check', 22, '#fff')}Valider</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><span class="lbl">Dernières saisies</span><a href="#inventaire" style="font-size:13px;font-weight:700">Voir le tableau (${INV.lignes.length})</a></div>
+  <div class="list">${derniers.length ? derniers.map(l => { const p = ligneInvP(l); return `<div class="it"><span class="tx"><span class="n">${esc(p ? p.nom : l.nom)}</span></span><span class="px"><b>${String(l.quantite).replace('.', ',')}</b></span></div>`; }).join('') : '<div class="empty">Aucune saisie pour l’instant.</div>'}</div>`;
+  const q = $('sQ'), ac = $('sAc'), qt = $('sQte');
+  dessSel();
+  q.addEventListener('input', () => { if (SAI.p && q.value !== SAI.p.nom) { SAI.p = null; dessSel(); } const v = q.value.trim(); if (v.length < 2 || SAI.p) { ac.hidden = true; return; }
+    const r = chercher(v, '', 8); ac.innerHTML = r.res.map(p => `<button data-act="saisel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
+  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); if (!v) return;
+    const p = parCode(v) || (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })();
+    if (p) choisirSaisie(p); else if (/^\d{4,}$/.test(v)) inconnu(v); });
+  qt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); validerSaisie(); } });
+  setTimeout(() => (SAI.p ? qt : q).focus(), 80);
+}
+function dessSel() { const el = $('sSel'); if (!el) return; const p = SAI.p;
+  el.innerHTML = p ? `<div class="sel">${vign(p)}<span class="tx"><span class="n">${esc(p.nom)}</span><span class="d">Prix d’achat : <b>${f3(p.prix)}</b>${(() => { const l = INV.lignes.find(l => ligneInvP(l) === p); return l ? ' · déjà compté : <b>' + String(l.quantite).replace('.', ',') + '</b>' : ''; })()}</span></span></div>` : ''; vignettes(el); }
+function choisirSaisie(p) { SAI.p = p; const q = $('sQ'), ac = $('sAc'); if (q) q.value = p.nom; if (ac) { ac.hidden = true; ac.innerHTML = ''; } dessSel(); const qt = $('sQte'); if (qt) { qt.focus(); qt.select(); } }
+function inconnu(c) { confirmer('Code-barres inconnu', `Aucun produit n’a le code <b>${esc(c)}</b>. Voulez-vous créer ce produit ?`, 'Créer le produit', () => aller('ajout/code:' + encodeURIComponent(c))); }
+function validerSaisie() {
+  const p = SAI.p, qt = $('sQte'); if (!p) { toast('Choisissez d’abord un produit'); const q = $('sQ'); if (q) q.focus(); return; }
+  const n = num(qt.value); if (!(n > 0) || n > 1e6) { toast('Quantité invalide'); qt.focus(); return; }
+  const l = INV.lignes.find(l => ligneInvP(l) === p); if (l) l.quantite = r3(l.quantite + n); else INV.lignes.unshift({ code: p.code || '', nom: p.nom, quantite: r3(n) });
+  if (l) { INV.lignes.splice(INV.lignes.indexOf(l), 1); INV.lignes.unshift(l); }
+  LS.set('inv', INV); toast(p.nom + ' : ' + String(l ? l.quantite : n).replace('.', ',') + ' ✓'); SAI = { p: null }; rendre();
 }
 
 /* --- Articles + Recherche --- */
@@ -232,7 +294,7 @@ function ligneArticle(p, q, actions) {
   const corps = `${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, q)}</span><span class="d">Vente : <b style="color:var(--vf)">${v ? f3(v) : 'non fixée'}</b></span></span>`;
   const lien = inv ? `<button class="row grow" data-act="invadd" data-id="${esc(idA(p))}" style="border:0;background:none;padding:0;text-align:left;min-width:0">${corps}</button>` : `<a href="${ARTICLE(p)}" class="row grow" style="text-decoration:none;color:inherit;min-width:0">${corps}</a>`;
   return `<div class="it" style="padding:8px 12px">${lien}<span class="px"><b>${f3(p.prix)}</b><small>achat</small></span>
-  ${actions ? `<span style="display:flex;flex-direction:column;gap:6px"><a class="mini v" style="width:40px;height:40px" href="#prix/${encodeURIComponent(idA(p))}" aria-label="Changer le prix">${ic('tag', 20)}</a><button class="mini o" style="width:40px;height:40px" data-act="invadd" data-id="${esc(idA(p))}" aria-label="Ajouter à l’inventaire">${ic('box', 20)}</button></span>` : ''}</div>`;
+  ${actions ? `<span style="display:flex;flex-direction:column;gap:6px"><button class="mini o" style="width:40px;height:40px" data-act="invadd" data-id="${esc(idA(p))}" aria-label="Ajouter à l’inventaire">${ic('box', 20)}</button></span>` : ''}</div>`;
 }
 /* carte d'article de la liste des prix (même présentation que sur le PC) */
 const pluriel = (u, n) => (n > 1 && !/[sxz]$/i.test(u) ? u.replace(/^(\S+)/, '$1s') : u);
@@ -253,7 +315,7 @@ function choisir(titre, opts, cb) {
 }
 const btnListe = (id, txt, act) => `<button type="button" class="dd" id="${id}" data-act="${act}"><span>${esc(txt)}</span>${ic('down', 22)}</button>`;
 function ecranArticles(m) {
-  entete('Articles et prix', L.length.toLocaleString('fr-FR') + ' articles');
+  entete('Liste des produits', L.length.toLocaleString('fr-FR') + ' articles');
   const cats = categories(), r = chercher('', Q.cat, Q.n);
   m.innerHTML = `<div class="row"><a class="search grow" href="#recherche">${ic('search', 20)}Chercher par nom</a><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scanfiche" aria-label="Scanner un code-barres">${ic('scan')}</button></div>
   ${btnListe('catB', (Q.cat || 'Toutes les catégories') + ' · ' + r.total.toLocaleString('fr-FR') + ' articles', 'catpick')}
@@ -344,6 +406,7 @@ function form(p, nouveau, pre) {
   <div class="fld"><span>Autres codes-barres du même produit</span><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div>
   <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
   <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
+  <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge de bénéfice (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div></div>
   <div class="kpis" id="fK"></div>
   <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label><label class="fld"><span>Pièces par carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
@@ -351,8 +414,11 @@ function form(p, nouveau, pre) {
 }
 function brancherForm(m) {
   const k = () => { const a = num($('fAch').value), v = num($('fVen').value); const ok = isFinite(a) && isFinite(v) && a > 0 && v > 0;
-    $('fK').innerHTML = `<div class="kpi v"><small>BÉNÉFICE</small><b>${ok ? f3(v - a) : '—'}</b></div><div class="kpi b"><small>MARGE VENTE</small><b>${ok ? Math.round((v - a) / v * 1000) / 10 + ' %' : '— %'}</b></div>`.replace(/(\d)\.(\d) %/g, '$1,$2 %'); };
-  ['fAch', 'fVen'].forEach(i => $(i).addEventListener('input', k)); k();
+    $('fK').innerHTML = `<div class="kpi v"><small>BÉNÉFICE</small><b>${ok ? f3(v - a) : '—'}</b></div><div class="kpi b"><small>MARGE DE BÉNÉFICE</small><b>${ok ? Math.round((v - a) / a * 1000) / 10 + ' %' : '— %'}</b></div>`.replace(/(\d)\.(\d) %/g, '$1,$2 %'); };
+  const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
+  BROUILLON.marge = () => { const m = num(mg.value), a = num($('fAch').value); if (!isFinite(m) || !(a > 0)) return; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); k(); };
+  mg.addEventListener('input', () => BROUILLON.marge());
+  ['fAch', 'fVen'].forEach(i => $(i).addEventListener('input', () => { k(); majMg(); })); k(); majMg();
   const sauf = BROUILLON.id ? trouverId(BROUILLON.id) : null;
   const vc = () => { const c = $('fCode').value.trim(), h = $('hCode'); $('lCode').classList.remove('err');
     if (!c) { h.className = 'hint'; h.textContent = 'Sans code-barres, l’article est reconnu par son nom.'; return true; }
@@ -444,6 +510,7 @@ async function boucleCamera() {
   ajouterInv(p, () => { if (CONTINU && R.r === 'inventaire') setTimeout(boucleCamera, 350); });
 }
 function scanDouchette(code) {
+  if (R.r === 'saisie') { const p = parCode(code); if (p) choisirSaisie(p); else inconnu(code); return; }
   if (ENCOURS) ENCOURS.ok();                 // valide l'article précédent avec la quantité tapée
   const p = parCode(code);
   if (!p) { setTimeout(() => confirmer('Code-barres inconnu', `Aucun article n’a le code <b>${esc(code)}</b>. Voulez-vous créer ce produit ?`, 'Créer le produit', () => aller('ajout/code:' + encodeURIComponent(code))), 60); return; }
@@ -452,7 +519,7 @@ function scanDouchette(code) {
 /* douchette (lecteur Bluetooth / USB) : les chiffres arrivent très vite puis « Entrée » */
 const KB = { b: '', t: 0, t0: 0 };
 document.addEventListener('keydown', e => {
-  if (R.r !== 'inventaire' || ONGLET !== 'cours' || !CFG) return;
+  if ((R.r !== 'inventaire' && R.r !== 'saisie') || !CFG) return;
   const now = performance.now();
   if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) { if (now - KB.t > 80) { KB.b = ''; KB.t0 = now; } KB.b += e.key; KB.t = now; return; }
   if (e.key === 'Enter' || e.key === 'Tab') {
@@ -470,17 +537,13 @@ function ecranInventaire(m) {
   if (ONGLET === 'anciens') { m.innerHTML = tabs + `<div class="list">${INVH.length ? INVH.slice().reverse().map((h, i) => `<button class="it" data-act="invh" data-i="${INVH.length - 1 - i}"><span class="tx"><span class="n">${new Date(h.d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span><span class="d">${h.lignes.length} ligne(s) · ${f3(h.valeur)} DT · envoyé au magasin</span></span>${ic('print', 20, '#E8590C')}</button>`).join('') : '<div class="empty">Aucun inventaire terminé pour l’instant.</div>'}</div>`; return; }
   let val = 0; const rows = INV.lignes.map((l, i) => { const p = ligneInvP(l), px = prixInv(p), t = px * l.quantite; val += t;
     return `<tr data-act="iligne" data-i="${i}"><td><b>${esc(p ? p.nom : l.nom)}</b></td><td class="c">${String(l.quantite).replace('.', ',')}</td><td class="r">${f3(px)}</td><td class="r"><b>${f3(t)}</b></td></tr>`; });
-  m.innerHTML = `<div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="invQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom de l’article…"></label><div class="ac-l" id="invAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scaninv" aria-label="Scanner avec la caméra (en continu)">${ic('cam')}</button></div>
-  <div class="row" style="gap:8px;font-size:13.5px;color:var(--s);margin-top:-4px"><span class="dot"></span><span><b style="color:var(--t)">Prêt à scanner</b> : douchette directement, ou caméra en continu ${ic('cam', 14)}</span></div>
+  m.innerHTML = `<a class="btn pri w" style="height:54px" href="#saisie">${ic('scan', 22, '#fff')}Exécuter l’inventaire (saisie)</a>
   <div class="kpis"><div class="kpi noir"><small>Valeur totale</small><b>${f3(val)}</b></div></div>
   ${rows.length ? `<div class="card" style="overflow:hidden"><table class="tbl"><colgroup><col><col style="width:13%"><col style="width:19%"><col style="width:22%"></colgroup><thead><tr><th>Produit</th><th>Qté</th><th>Prix</th><th>Total</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td colspan="3">TOTAL</td><td class="r">${f3(val)}</td></tr></tfoot></table></div>
   <div class="empty" style="padding:4px 8px;font-size:13px">Un article modifié (nom, prix) se met à jour ici aussitôt.</div>
   <div class="row"><button class="btn grow" data-act="invpdf">${ic('print', 20)}PDF à imprimer</button><button class="btn ok" style="flex:1.2" data-act="invfin">${ic('send', 20, '#fff')}Envoyer au PC</button></div>` : '<div class="card empty">Tapez le nom d’un article ou scannez son code-barres pour commencer à compter.</div>'}
   <div class="row"><button class="btn grow" data-act="invrecv">${ic('sync', 20)}Recevoir l’inventaire du PC</button></div>${rows.length ? '<button class="more" style="color:var(--r)" data-act="invvide">Vider le comptage</button>' : ''}
   <div class="empty" style="padding:0 8px;font-size:12.5px">Rien ne part ni n’arrive tout seul : l’inventaire est échangé avec le PC seulement quand vous touchez ces boutons.</div>`;
-  const q = $('invQ'), ac = $('invAc');
-  q.addEventListener('input', () => { const v = q.value.trim(); if (v.length < 2) { ac.hidden = true; ac.innerHTML = ''; return; }
-    const r = chercher(v, '', 8); ac.innerHTML = r.res.map(p => `<button data-act="invadd" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} DT achat${p.code ? ' · ' + esc(p.code) : ''}</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
 }
 function lignesPdf(lignes) { return lignes.map(l => { const p = ligneInvP(l), px = prixInv(p); return { nom: p ? p.nom : l.nom, q: l.quantite, px, t: px * l.quantite }; }); }
 async function pdfInventaire(lignes, d) {
@@ -574,19 +637,25 @@ document.addEventListener('click', e => {
       if (v !== '__n') { pose(v); return; }
       feuille(`<h3>Nouvelle catégorie</h3><label class="fld"><span class="in"><input id="nc" autocomplete="off" autofocus placeholder="Ex. : Épices"></span></label><div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Ajouter</button></div>`, b => {
         b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = () => { const x = String($('nc').value || '').trim().replace(/\s+/g, ' '); if (!x) return; pose(x); fermer(); }; }); }); },
-    iligne: () => { if (!I) return; feuille(`<h3>${esc(I.nom)}</h3><p style="color:var(--s)">Quantité comptée : <b>${String(I.quantite).replace('.', ',')}</b></p><button class="btn pri w" data-m>${ic('edit', 20, '#fff')}Modifier la quantité</button><button class="btn dan w" data-s>${ic('del', 20)}Supprimer la ligne</button><button class="btn w" data-x>Fermer</button>`, b => {
-      b.querySelector('[data-x]').onclick = () => fermer();
-      b.querySelector('[data-m]').onclick = () => { b.innerHTML = `<h3>${esc(I.nom)}</h3><input class="qty" id="qe" inputmode="decimal" value="${String(I.quantite).replace('.', ',')}"><div class="row"><button class="btn grow" data-x>Fermer</button><button class="btn ok grow" data-y>Valider</button></div>`; const q = b.querySelector('#qe'); setTimeout(() => { q.focus(); q.select(); }, 60);
-        b.querySelector('[data-x]').onclick = () => fermer(); const ok = () => { const n = num(q.value); if (!(n >= 0) || n > 1e6) { toast('Quantité invalide'); return; } if (n === 0) INV.lignes.splice(+t.dataset.i, 1); else I.quantite = r3(n); LS.set('inv', INV); fermer(); rendre(true); }; b.querySelector('[data-y]').onclick = ok; q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); };
-      b.querySelector('[data-s]').onclick = () => { INV.lignes.splice(+t.dataset.i, 1); LS.set('inv', INV); fermer(); rendre(true); toast('Ligne supprimée'); }; }); },
+    iligne: () => { if (!I) return; const p = ligneInvP(I); feuille(`<h3>${esc(p ? p.nom : I.nom)}</h3><p style="color:var(--s)">Prix d’achat : <b>${f3(prixInv(p))}</b></p><div style="font-size:12.5px;font-weight:700;color:var(--s);margin-bottom:-6px">Quantité</div><input class="qty" id="qe" inputmode="decimal" value="${String(I.quantite).replace('.', ',')}">
+      <div class="row"><button class="btn dan" style="flex:1" data-s>${ic('del', 20)}Supprimer</button><button class="btn ok" style="flex:1.4" data-y>${ic('check', 20, '#fff')}Valider</button></div><button class="btn w" data-x>Fermer</button>`, b => {
+      const q = b.querySelector('#qe'); setTimeout(() => { q.focus(); q.select(); }, 80);
+      const ok = () => { const n = num(q.value); if (!(n >= 0) || n > 1e6) { toast('Quantité invalide'); return; } if (n === 0) INV.lignes.splice(+t.dataset.i, 1); else I.quantite = r3(n); LS.set('inv', INV); fermer(); rendre(true); toast('Quantité enregistrée'); };
+      b.querySelector('[data-y]').onclick = ok; q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); b.querySelector('[data-x]').onclick = () => fermer();
+      b.querySelector('[data-s]').onclick = () => { b.innerHTML = `<h3>Supprimer « ${esc(p ? p.nom : I.nom)} » ?</h3><p>La ligne sera retirée de l’inventaire.</p><div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn dan grow" data-y>Supprimer</button></div>`;
+        b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = () => { INV.lignes.splice(+t.dataset.i, 1); LS.set('inv', INV); fermer(); rendre(true); toast('Ligne supprimée'); }; }; }); },
     idel: () => { if (!I) return; confirmer('Annuler cette ligne ?', esc(I.nom) + ' — ' + String(I.quantite).replace('.', ',') + ' compté(s)', 'Annuler la ligne', () => { INV.lignes.splice(+t.dataset.i, 1); LS.set('inv', INV); rendre(true); }, true); },
     plus: () => { Q.n += 100; rendre(true); },
     rec: () => { const q = $('q'); q.value = t.dataset.q; Q.q = q.value; resultats(); },
     scanfiche: () => scanPour(Q.cible === 'prix' && R.r === 'recherche' ? 'prix' : Q.cible === 'inventaire' && R.r === 'recherche' ? 'inv' : 'fiche'),
     scanprix: () => scanPour('prix'),
     scaninv: () => { CONTINU = true; boucleCamera(); },
+    scansai: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (p) choisirSaisie(p); else inconnu(c); },
+    saisel: () => { const p = trouverId(t.dataset.id); if (p) choisirSaisie(p); },
+    saival: validerSaisie,
     invadd: () => { const p = trouverId(t.dataset.id); if (!p) return; const q = $('invQ'); if (q) { q.value = ''; const ac = $('invAc'); if (ac) { ac.hidden = true; ac.innerHTML = ''; } } ajouterInv(p); },
     ptype: () => { PRIX.type = t.dataset.t; rendre(); },
+    farr: () => choisir('Arrondi du prix de vente', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; LS.set('arr', v); const b = $('farr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const mg = $('fMg'); if (mg && mg.value.trim() && BROUILLON && BROUILLON.marge) BROUILLON.marge(); else { const fv = $('fVen'), n = num(fv.value); if (n > 0) { fv.value = f3(versHaut(n, ARR)); fv.dispatchEvent(new Event('input')); } } }),
     pmq: () => { const pm = $('pm'); if (!pm || !PRIX.marge) return; pm.value = t.dataset.m; PRIX.marge(Number(t.dataset.m)); },
     parr: () => choisir('Arrondi du prix', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; LS.set('arr', v); const b = $('parr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const pm = $('pm'), m = pm ? num(pm.value) : NaN; if (isFinite(m) && PRIX.marge) PRIX.marge(m); else if (PRIX.arrondir) PRIX.arrondir(); }),
     psave: sauverPrix,
