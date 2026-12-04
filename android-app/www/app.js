@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.1';
+const VERSION = '1.1.3';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,7 +80,10 @@ const PH = (() => { let db = null; const ouvrir = () => db ? Promise.resolve(db)
   const tx = (m, f) => ouvrir().then(d => new Promise((ok, ko) => { const t = d.transaction('ph', m), s = t.objectStore('ph'), r = f(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }));
   const cache = new Map();
   return { get: k => cache.has(k) ? Promise.resolve(cache.get(k)) : tx('readonly', s => s.get(k)).then(v => { if (v) { cache.set(k, v); if (cache.size > 300) cache.delete(cache.keys().next().value); } return v; }).catch(() => null),
-    putMany: o => tx('readwrite', s => { for (const [k, v] of Object.entries(o)) if (typeof v === 'string' && v.startsWith('data:image/')) { s.put(v, k); cache.delete(k); } }).catch(() => null) };
+    putMany: (o, local) => { const P = LS.get('phLoc', {}), t = Date.now(); for (const k of Object.keys(P)) if (t - P[k] > 1800e3) delete P[k];
+      const ok = Object.entries(o || {}).filter(([k, v]) => typeof v === 'string' && v.startsWith('data:image/') && (local || !P[k]));
+      for (const [k, v] of ok) { cache.set(k, v); if (local) P[k] = t; } LS.set('phLoc', P);
+      return ok.length ? tx('readwrite', s => { for (const [k, v] of ok) s.put(v, k); }).catch(() => null) : Promise.resolve() } };
 })();
 function vignettes(root) { (root || document).querySelectorAll('[data-ph]').forEach(el => { const k = el.dataset.ph; el.removeAttribute('data-ph'); PH.get(k).then(v => { if (v) el.innerHTML = `<img alt="" src="${v}">`; }); }); }
 const initiales = n => esc((String(n).match(/\p{L}|\d/gu) || ['?']).slice(0, 2).join('').toUpperCase());
@@ -101,12 +104,31 @@ async function scanner(qr) {
   try { const r = await plug('BarcodeScanner', 'scan', qr ? { formats: ['QR_CODE'] } : {}); const b = r && r.barcodes && r.barcodes[0]; return b ? String(b.rawValue || b.displayValue || '').trim() : null; }
   catch (e) { const m = String(e && e.message || e); if (!/cancel/i.test(m)) toast('Lecture impossible : ' + m); return null; }
 }
+const CHAMPS = ['fNom', 'fCode', 'fCat', 'fAch', 'fVen', 'fMg', 'fUn', 'fCt'];
+function retenirForm() { const f = {}; CHAMPS.forEach(i => { const e = $(i); if (e) f[i] = e.value; }); const k = $('fKg'); if (k) f.fKg = k.checked;
+  LS.set('phc', { h: location.hash, t: Date.now(), f, codes: BROUILLON ? BROUILLON.codes : [], arr: ARR }); }
+function reduireImg(url) { return new Promise(ok => { const im = new Image(); im.onload = () => { const s = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); let d = c.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.85); ok(d); }; im.onerror = () => ok(null); im.src = url; }); }
+if (natif && CAP.Plugins && CAP.Plugins.App && CAP.Plugins.App.addListener) CAP.Plugins.App.addListener('appRestoredResult', async ev => {
+  if (!ev || ev.pluginId !== 'Camera' || !ev.success) return; const u = ev.data && (ev.data.dataUrl || (ev.data.base64String && 'data:image/jpeg;base64,' + ev.data.base64String)); if (!u) return;
+  const c = LS.get('phc', null); if (!c || Date.now() - c.t > 900e3) return; const d = await reduireImg(u); if (!d) return;
+  if (location.hash !== c.h) { location.hash = c.h; await new Promise(r => setTimeout(r, 300)); }
+  route(); rendre(); if (!BROUILLON || !$('ph')) return;
+  Object.entries(c.f || {}).forEach(([i, v]) => { const e = $(i); if (!e) return; if (i === 'fKg') e.checked = !!v; else { e.value = v; e.dispatchEvent(new Event('input')); } });
+  const cb = $('fCatB'); if (cb && c.f && c.f.fCat) cb.querySelector('span').textContent = c.f.fCat;
+  BROUILLON.codes = c.codes || BROUILLON.codes; dessCodes(); ARR = BROUILLON.arr = c.arr || ARR; const b = $('farr'); if (b) b.querySelector('span').textContent = ARR_T[ARR];
+  BROUILLON.photo = d; $('ph').innerHTML = `<img alt="" src="${d}">`; LS.set('phc', null); toast('Photo récupérée — pensez à enregistrer'); });
+function sourcePhoto() { return new Promise(ok => feuille(`<h3>Photo de l’article</h3><div class="t3ds">
+   <button type="button" class="t3d" data-src="PHOTOS"><span class="t3d-i">${IC3D.galerie}</span><b>Galerie</b><small>Choisir une photo</small></button>
+   <button type="button" class="t3d" data-src="CAMERA"><span class="t3d-i">${IC3D.camera}</span><b>Appareil photo</b><small>Prendre une photo</small></button></div>
+   <button type="button" class="btn w" data-x>Annuler</button>`, b => { b.querySelectorAll('[data-src]').forEach(x => x.onclick = () => { fermer(); ok(x.dataset.src); }); b.querySelector('[data-x]').onclick = () => { fermer(); ok(null); }; })); }
 async function photo() {
-  let url = null;
-  if (natif) { try { const r = await plug('Camera', 'getPhoto', { quality: 80, width: 900, height: 900, resultType: 'dataUrl', source: 'PROMPT', correctOrientation: true, promptLabelHeader: 'Photo de l’article', promptLabelPhoto: 'Choisir dans la galerie', promptLabelPicture: 'Prendre une photo', promptLabelCancel: 'Annuler' }); url = r && r.dataUrl; } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Photo impossible'); return null; } }
-  else { url = await new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { const f = i.files[0]; if (!f) return ok(null); const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); }; i.click(); }); }
+  const src = await sourcePhoto(); if (!src) return null;
+  let url = null; retenirForm();
+  if (natif) { try { const r = await plug('Camera', 'getPhoto', { quality: 80, width: 900, height: 900, resultType: 'dataUrl', source: src, correctOrientation: true, promptLabelHeader: 'Photo de l’article', promptLabelPhoto: 'Choisir dans la galerie', promptLabelPicture: 'Prendre une photo', promptLabelCancel: 'Annuler' }); url = r && r.dataUrl; } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Photo impossible'); return null; } }
+  else { url = await new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (src === 'CAMERA') i.capture = 'environment'; i.onchange = () => { const f = i.files[0]; if (!f) return ok(null); const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); }; i.click(); }); }
+  LS.set('phc', null);
   if (!url) return null;
-  return new Promise(ok => { const im = new Image(); im.onload = () => { const s = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); let d = c.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.85); ok(d); }; im.onerror = () => ok(null); im.src = url; });
+  return reduireImg(url);
 }
 async function partagerPdf(nom, bytes) {
   let b = ''; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -149,7 +171,7 @@ function envoyer(m, lbl, details) {
   m = Object.assign({ v: 1, id: nouvId(), de: 'telephone', poste: 'TELEPHONE', t: Date.now(), liste: [], extra: {}, photos: {} }, m);
   m.lbl = lbl; m.det = details || [];
   OUT.push(m); if (!LS.set('out', OUT)) { OUT.pop(); return false; }
-  if (Object.keys(m.photos).length) PH.putMany(m.photos);
+  if (Object.keys(m.photos).length) PH.putMany(m.photos, true);
   recalculer(); synchro(); return true;
 }
 function statut(m) { const ap = new Set((CAT && CAT.applique) || []); if (OUT.includes(m)) return 'at'; return ap.has(m.id) ? 'ok' : 'en'; }
@@ -178,6 +200,7 @@ const trouverId = id => L.find(p => idA(p) === id) || null;
 function rendre(doux) {
   const m = $('main');
   if (doux && (document.activeElement && m.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) { majEtatSync(); return; }
+  if (doux && (R.r === 'fiche' || R.r === 'ajout') && $('fNom')) { majEtatSync(); return; }
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === R.r || (R.r === 'fiche' && a.dataset.r === 'articles') || (R.r === 'recherche' && a.dataset.r === 'articles')));
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
@@ -218,6 +241,18 @@ function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.de
   return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
 /* icônes 3D de l'accueil (dégradés, reflets et ombres) */
 const IC3D = {
+  galerie: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ece3d9"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec5ff"/><stop offset="1" stop-color="#3d8be0"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be0a0"/><stop offset="1" stop-color="#1f9d55"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#E8590C"/></linearGradient><filter id="g5" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#7a3a10" flood-opacity=".28"/></filter></defs>
+   <ellipse cx="48" cy="88" rx="30" ry="4.5" fill="#000" opacity=".13"/>
+   <g filter="url(#g5)"><rect x="24" y="10" width="58" height="50" rx="8" fill="url(#g4)" transform="rotate(8 53 35)"/>
+   <rect x="12" y="22" width="64" height="56" rx="9" fill="url(#g1)"/><rect x="18" y="28" width="52" height="38" rx="5" fill="url(#g2)"/>
+   <circle cx="56" cy="38" r="6" fill="#FFD36B"/><path d="M18 60l15-16 12 12 7-7 18 17v0a5 5 0 0 1-5 0H23a5 5 0 0 1-5-5z" fill="url(#g3)"/>
+   <rect x="12" y="22" width="64" height="9" rx="9" fill="#fff" opacity=".5"/></g></svg>`,
+  camera: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="c1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><radialGradient id="c2" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#8ec5ff"/><stop offset=".45" stop-color="#1c4f8f"/><stop offset="1" stop-color="#0b1a2e"/></radialGradient><linearGradient id="c3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#E8590C"/></linearGradient><filter id="c5" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".3"/></filter></defs>
+   <ellipse cx="48" cy="88" rx="32" ry="4.5" fill="#000" opacity=".13"/>
+   <g filter="url(#c5)"><path d="M34 18h28l6 10H28z" fill="url(#c1)"/><rect x="10" y="26" width="76" height="54" rx="12" fill="url(#c1)"/>
+   <rect x="10" y="26" width="76" height="12" rx="12" fill="#fff" opacity=".12"/><rect x="66" y="32" width="12" height="7" rx="3" fill="url(#c3)"/>
+   <circle cx="48" cy="54" r="20" fill="#d9d2ca"/><circle cx="48" cy="54" r="16" fill="#2a2522"/><circle cx="48" cy="54" r="12" fill="url(#c2)"/>
+   <circle cx="43" cy="49" r="4" fill="#fff" opacity=".75"/><rect x="16" y="32" width="10" height="5" rx="2.5" fill="#fff" opacity=".5"/></g></svg>`,
   produits: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="t1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset=".5" stop-color="#F0712A"/><stop offset="1" stop-color="#B8390A"/></linearGradient><linearGradient id="t2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b6b6b"/><stop offset="1" stop-color="#232323"/></linearGradient><linearGradient id="t3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="t4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
    <ellipse cx="50" cy="88" rx="30" ry="4.5" fill="#000" opacity=".13"/>
    <g filter="url(#t4)"><path d="M30 14h26l30 30-26 26-30-30z" fill="url(#t2)" stroke="url(#t2)" stroke-width="7" stroke-linejoin="round" transform="translate(-2 4)"/>
@@ -381,7 +416,10 @@ function ecranPrix(m) {
   pm.addEventListener('input', () => { const m = num(pm.value); if (isFinite(m)) PRIX.marge(m); });
   np.addEventListener('input', () => { ben(); majM(); }); np.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sauverPrix(); } }); ben(); majM();
 }
-let ARR = LS.get('arr', 0.05); const ARR_T = { 0.001: 'Aucun', 0.01: '0,010', 0.05: '0,050', 0.1: '0,100', 0.5: '0,500' };
+let ARR = 0.05; const ARR_T = { 0.001: 'Aucun', 0.01: '0,010', 0.05: '0,050', 0.1: '0,100', 0.5: '0,500' };
+/* arrondi gardé pour chaque produit (0,050 par défaut) */
+const ARRP = LS.get('arrP', {}); const arrDe = id => (id && ARR_T[ARRP[id]]) ? ARRP[id] : 0.05;
+function garderArr(id, ancien) { if (!id) return; if (ancien && ancien !== id) delete ARRP[ancien]; if (ARR === 0.05) delete ARRP[id]; else ARRP[id] = ARR; LS.set('arrP', ARRP); }
 const versHaut = (v, st) => st > 0.001 ? r3(Math.ceil(r3(v) / st - 1e-9) * st) : r3(v);
 function sauverPrix() {
   const p = trouverId(PRIX.id), np = $('np'); if (!p || !np) return; const n = num(np.value);
@@ -396,8 +434,10 @@ function sauverPrix() {
 
 /* --- Fiche (modifier) et Ajouter --- */
 function form(p, nouveau, pre) {
-  const e = p ? ex(p) : {}, cats = categories();
-  BROUILLON = { id: p ? idA(p) : '', photo: null, codes: p ? codesOf(p).filter(c => c !== p.code) : [] };
+  const e = p ? ex(p) : {}, cats = categories(), id0 = p ? idA(p) : '';
+  const garde = BROUILLON && BROUILLON.id === id0 && BROUILLON.route === location.hash ? BROUILLON : null;
+  ARR = garde ? garde.arr : arrDe(id0);
+  BROUILLON = { id: id0, route: location.hash, arr: ARR, photo: garde ? garde.photo : null, codes: p ? codesOf(p).filter(c => c !== p.code) : [] };
   const v = (x, d) => esc(x == null ? d || '' : x);
   const nomP = pre && pre.nom || '', codeP = pre && pre.code || '';
   return `<div class="row" style="align-items:flex-start"><button type="button" class="photo" data-act="photo" id="ph" aria-label="Photo"${p && p.pid ? ` data-ph="${esc(p.pid)}"` : ''}>${ic('cam', 26)}Photo</button>
@@ -414,6 +454,7 @@ function form(p, nouveau, pre) {
   ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
 }
 function brancherForm(m) {
+  if (BROUILLON.photo) $('ph').innerHTML = `<img alt="" src="${BROUILLON.photo}">`;
   const k = () => { const a = num($('fAch').value), v = num($('fVen').value); const ok = isFinite(a) && isFinite(v) && a > 0 && v > 0;
     $('fK').innerHTML = `<div class="kpi v"><small>BÉNÉFICE</small><b>${ok ? f3(v - a) : '—'}</b></div><div class="kpi b"><small>MARGE DE BÉNÉFICE</small><b>${ok ? Math.round((v - a) / a * 1000) / 10 + ' %' : '— %'}</b></div>`.replace(/(\d)\.(\d) %/g, '$1,$2 %'); };
   const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
@@ -485,6 +526,7 @@ function sauverArticle(nouveau) {
   if (old && JSON.stringify(old) === JSON.stringify(p) && JSON.stringify(e0) === JSON.stringify(e) && !BROUILLON.photo) { toast('Aucun changement'); return; }
   const det = old ? [{ av: old.nom !== p.nom ? old.nom : null, ap: F.pv ? f3(F.pv) + ' DT' : '' }] : [{ ap: F.pv ? f3(F.pv) + ' DT' : 'nouveau' }];
   if (!envoyer(msg, (nouveau ? 'Nouveau : ' : '') + p.nom, det)) return;
+  garderArr(idA(p), old ? idA(old) : ''); BROUILLON = null;
   toast(nouveau ? '« ' + p.nom + ' » ajouté → envoyé au magasin' : 'Article enregistré → envoyé au magasin');
   if (nouveau) { aller('ajout'); rendre(); } else { history.replaceState(null, '', '#fiche/' + encodeURIComponent(idA(p))); route(); rendre(); }
 }
@@ -656,7 +698,7 @@ document.addEventListener('click', e => {
     saival: validerSaisie,
     invadd: () => { const p = trouverId(t.dataset.id); if (!p) return; const q = $('invQ'); if (q) { q.value = ''; const ac = $('invAc'); if (ac) { ac.hidden = true; ac.innerHTML = ''; } } ajouterInv(p); },
     ptype: () => { PRIX.type = t.dataset.t; rendre(); },
-    farr: () => choisir('Arrondi du prix de vente', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; LS.set('arr', v); const b = $('farr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const mg = $('fMg'); if (mg && mg.value.trim() && BROUILLON && BROUILLON.marge) BROUILLON.marge(); else { const fv = $('fVen'), n = num(fv.value); if (n > 0) { fv.value = f3(versHaut(n, ARR)); fv.dispatchEvent(new Event('input')); } } }),
+    farr: () => choisir('Arrondi du prix de vente', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; if (BROUILLON) { BROUILLON.arr = v; if (BROUILLON.id) garderArr(BROUILLON.id); } const b = $('farr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const mg = $('fMg'); if (mg && mg.value.trim() && BROUILLON && BROUILLON.marge) BROUILLON.marge(); else { const fv = $('fVen'), n = num(fv.value); if (n > 0) { fv.value = f3(versHaut(n, ARR)); fv.dispatchEvent(new Event('input')); } } }),
     pmq: () => { const pm = $('pm'); if (!pm || !PRIX.marge) return; pm.value = t.dataset.m; PRIX.marge(Number(t.dataset.m)); },
     parr: () => choisir('Arrondi du prix', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; LS.set('arr', v); const b = $('parr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const pm = $('pm'), m = pm ? num(pm.value) : NaN; if (isFinite(m) && PRIX.marge) PRIX.marge(m); else if (PRIX.arrondir) PRIX.arrondir(); }),
     psave: sauverPrix,

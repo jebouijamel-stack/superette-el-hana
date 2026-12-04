@@ -192,3 +192,4 @@ html[data-theme="dark"] .t3d{background:linear-gradient(160deg,#34302c 0%,#2B2B2
 #topRight:empty{display:none}
 #top:has(#topRight .ib + .ib) #topTitle{font-size:16.5px;letter-spacing:0}
 .ac-n{padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--s);background:var(--g);border-bottom:1px solid var(--b)}
+.sh-box .t3ds{margin:2px 0 12px;gap:10px}.sh-box .t3d{min-height:0;padding:12px 8px;gap:4px;border-radius:18px;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.sh-box .t3d-i{width:56px;height:56px}.sh-box .t3d b{font-size:15px}.sh-box .t3d small{font-size:12px}
