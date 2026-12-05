@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.5';
+const VERSION = '1.1.7';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -205,7 +205,7 @@ function rendre(doux) {
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
   if (!CFG) { ecranLiaison(m); return; }
-  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches }[R.r] || ecranAccueil;
+  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu }[R.r] || ecranAccueil;
   E(m); vignettes(m); if (doux) m.scrollTop = top;
 }
 function majEtatSync() { const e = document.querySelector('[data-etat]'); if (e) e.outerHTML = carteEtat(); }
@@ -317,7 +317,7 @@ const svTR = () => LS.set('tr', TR);
 const trBy = id => TR.l.find(t => t.id === id) || null;
 const trPA = l => { if (l.pa != null) return l.pa; const p = ligneInvP(l); return p ? (+p.prix || 0) : 0; };
 const trTot = t => r3(t.l.reduce((s, l) => s + trPA(l) * l.q, 0));
-const trArt = t => r3(t.l.reduce((s, l) => s + l.q, 0));
+const trArt = t => t.l.length;
 const trNom = l => { const p = ligneInvP(l); return p ? p.nom : l.nom; };
 const trDate = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const trHeure = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -332,7 +332,7 @@ function ecranTransferts(m) {
   m.innerHTML = `<div class="kpi noir trk"><span><small>Transféré en ${mois} (prix d’achat)</small><b>${f3(moisV.reduce((s, t) => s + trTot(t), 0))}</b><small>${moisV.length} facture${moisV.length > 1 ? 's' : ''} validée${moisV.length > 1 ? 's' : ''} · ${String(r3(moisV.reduce((s, t) => s + trArt(t), 0))).replace('.', ',')} articles</small></span><span class="t3d-i">${IC3D.transfert}</span></div>
   <div class="trf">${[['tous', 'Tous'], ['b', 'Brouillons'], ['v', 'Validés']].map(([k, t]) => `<button data-act="trf" data-f="${k}" class="${TRF === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <div class="trl">${L2.length ? L2.map(t => `<a class="card trc" href="#transfert/${t.id}"><span class="l1"><b>${t.s === 'v' ? esc(t.no) : 'Brouillon'}</b><small>${trDate(t.d)} · ${trHeure(t.d)}</small>${trBadge(t)}</span>
-    <span class="l2">${esc(MAG.de)} <i>→</i> ${esc(MAG.vers)}</span><span class="l3"><small>${t.l.length} produit${t.l.length > 1 ? 's' : ''} · ${String(trArt(t)).replace('.', ',')} articles</small><b>${f3(trTot(t))}</b></span></a>`).join('') : '<div class="card empty">Aucune facture de transfert pour l’instant.</div>'}</div>
+    <span class="l2">${esc(MAG.de)} <i>→</i> ${esc(MAG.vers)}</span><span class="l3"><small>${t.l.length} article${t.l.length > 1 ? 's' : ''}</small><b>${f3(trTot(t))}</b></span></a>`).join('') : '<div class="card empty">Aucune facture de transfert pour l’instant.</div>'}</div>
   <button class="btn pri w" style="height:56px;font-size:17px" data-act="trnew">${ic('plus', 22, '#fff')}Nouveau transfert</button>`;
 }
 
@@ -348,7 +348,7 @@ function ecranTransfert(m) {
    <div id="tSel"></div>
    <div class="row"><label class="fld gros grow" style="margin:0"><span>Quantité</span><span class="in"><input id="tQte" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="1"></span></label><button class="btn pri" style="flex:1;height:58px;align-self:flex-end" data-act="tradd">${ic('plus', 20, '#fff')}Ajouter</button></div></div>
   ${rows ? `<div class="card" style="overflow:hidden"><table class="tbl"><colgroup><col><col style="width:14%"><col style="width:21%"><col style="width:23%"></colgroup><thead><tr><th>Produit</th><th>Qté</th><th>P. achat</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="card empty">Scannez ou tapez le nom d’un produit pour l’ajouter au transfert.</div>'}
-  <div class="kpi noir trk"><span><small>${t.l.length} produit${t.l.length > 1 ? 's' : ''} · ${String(trArt(t)).replace('.', ',')} articles</small><small>Total au prix d’achat</small></span><b>${f3(tot)}</b></div>
+  <div class="kpi noir trk"><span><small>${t.l.length} article${t.l.length > 1 ? 's' : ''}</small><small>Total au prix d’achat</small></span><b>${f3(tot)}</b></div>
   <div class="row"><a class="btn grow" href="#transferts">Brouillon</a><button class="btn ok" style="flex:1.6" data-act="trval" ${t.l.length ? '' : 'disabled'}>${ic('check', 20, '#fff')}Valider la facture</button></div>
   <div class="empty" style="padding:0 8px;font-size:12.5px">Le brouillon est gardé automatiquement. Les prix d’achat sont figés quand vous validez. Le stock n’est pas modifié.</div>`;
   const q = $('tQ'), ac = $('tAc'), qt = $('tQte'); trDessSel();
@@ -453,7 +453,46 @@ const affOld = id => { const s = AFF.sel[id]; return s && s.o > 0 ? s.o : 0; };
 function affListe() { const q = AFQ.q.trim(); let L2 = q.length >= 1 ? chercher(q, AFQ.c, 2000).res : L.filter(p => !AFQ.c || cat(p) === AFQ.c).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   return L2.filter(p => pv(p) > 0); }
 function affChoisis() { return L.filter(p => AFF.sel[idA(p)] && pv(p) > 0).sort((a, b) => (cat(a) || '').localeCompare(cat(b) || '', 'fr') || a.nom.localeCompare(b.nom, 'fr')); }
-function affPages() { const n = affChoisis().length; if (!n) return 0; return AFF.f === 'A' ? Math.ceil(n / 24) : AFF.f === 'B' ? Math.ceil(n / 2) : Math.max(1, Math.ceil(n / 44)); }
+function affPages() { return affChoisis().length ? affPlan().pages.length : 0; }
+/* ---------- Aperçu avant impression : feuilles telles qu'imprimées, places libres, retirer / ajouter ---------- */
+function affPlanC(P) {
+  const H = 841.89, rh = 30, foot = 30, bas = foot + 4, pages = []; let pg, col, y, yStart;
+  const nv = () => { pg = { cols: [[], []] }; pages.push(pg); col = 0; y = H - (pages.length === 1 ? 118 : 46) - 20; yStart = y; };
+  const place = h => { if (y - h < bas) { if (col === 0) { col = 1; y = yStart; } else nv(); } };
+  nv(); const groups = []; P.forEach(p => { const c = cat(p) || 'Autres'; let g = groups.find(g => g.c === c); if (!g) groups.push(g = { c, l: [] }); g.l.push(p); });
+  for (const g of groups) { place(22 + rh); pg.cols[col].push({ g: g.c }); y -= 24; for (const p of g.l) { place(rh); pg.cols[col].push({ p }); y -= rh; } y -= 8; }
+  const libre = Math.max(0, Math.floor((y - bas) / rh)) + (col === 0 ? Math.max(0, Math.floor((yStart - bas) / rh)) : 0);
+  return { pages, libre };
+}
+function affPlan() {
+  const P = affChoisis();
+  if (AFF.f === 'C') { const r = affPlanC(P); return { P, pages: r.pages, libre: P.length ? r.libre : 0, cap: null }; }
+  const cap = AFF.f === 'A' ? 24 : 2, pages = []; for (let i = 0; i < P.length; i += cap) pages.push(P.slice(i, i + cap));
+  return { P, pages, cap, libre: P.length ? (cap - (P.length % cap || cap)) : 0 };
+}
+function ecranApercu(m) {
+  entete('Aperçu avant impression', 'Format ' + AFF.f + ' · ' + AFFMT[AFF.f][0], 'affiches');
+  const pl = affPlan(), n = pl.P.length;
+  if (!n) { m.innerHTML = '<div class="card empty">Aucun produit choisi.</div><a class="btn pri w" href="#affiches">Choisir des produits</a>'; return; }
+  const o = p => AFF.barre ? affOld(idA(p)) : 0, u = p => AFF.kilo ? affUnite(p) : null;
+  const x = p => `<button class="apx" data-act="aprm" data-id="${esc(idA(p))}" aria-label="Retirer ${esc(p.nom)}">×</button>`;
+  const prixH = p => { const [a, b] = f3(pv(p)).split(','); return `<b class="pa">${a}<small>,${b}</small></b>`; };
+  let html = '';
+  pl.pages.forEach((pg, i) => {
+    let inner = '';
+    if (AFF.f === 'A') inner = `<div class="apA">${pg.map(p => `<div class="apa">${x(p)}<span class="ph">${vign(p)}</span><span class="nm">${esc(p.nom)}</span>${u(p) ? `<span class="un">${esc(u(p).t)}</span>` : ''}<span class="bd">${o(p) > pv(p) ? `<s>${f3(o(p))}</s>` : '<i>PRIX</i>'}${prixH(p)}</span></div>`).join('')}${Array.from({ length: pl.cap - pg.length }, () => `<a class="apa vide" href="#affiches">+</a>`).join('')}</div>`;
+    else if (AFF.f === 'B') inner = `<div class="apB">${pg.map(p => `<div class="apb">${x(p)}<span class="ct">${esc(cat(p) || 'Produit')}</span><span class="nm">${esc(p.nom)}</span>${o(p) > pv(p) ? `<s>au lieu de ${f3(o(p))}</s>` : ''}${prixH(p)}${u(p) ? `<span class="un">${esc(u(p).t)}</span>` : ''}<span class="ph">${vign(p)}</span></div>`).join('')}${pg.length < 2 ? `<a class="apb vide" href="#affiches">+ Ajouter une 2ᵉ affiche</a>` : ''}</div>`;
+    else inner = `<div class="apC">${i === 0 ? '<div class="hd"><b>NOS PRIX</b><small>Supérette El Hana · El Menzah 7</small></div>' : '<div class="hd mini"><b>NOS PRIX</b></div>'}<div class="cc">${pg.cols.map(c => `<div>${c.map(e => e.g ? `<div class="g">${esc(e.g)}</div>` : `<div class="r">${x(e.p)}<span class="ph">${vign(e.p)}</span><span class="nm">${esc(e.p.nom)}</span>${o(e.p) > pv(e.p) ? `<s>${f3(o(e.p))}</s>` : ''}<b>${f3(pv(e.p))}</b></div>`).join('')}</div>`).join('')}</div>${i === pl.pages.length - 1 && pl.libre ? `<a class="vide" href="#affiches">+ place pour environ ${pl.libre} produit${pl.libre > 1 ? 's' : ''}</a>` : ''}</div>`;
+    html += `<div class="apg"><div class="apgh">Page ${i + 1} / ${pl.pages.length}</div><div class="apf f${AFF.f}">${inner}</div></div>`;
+  });
+  const msg = pl.libre ? `<b>${pl.libre} place${pl.libre > 1 ? 's' : ''} libre${pl.libre > 1 ? 's' : ''}</b> sur la dernière page — ajoutez ${pl.libre > 1 ? 'des produits' : 'un produit'} pour remplir la feuille, ou retirez-en pour économiser une page.` : '<b>Feuilles complètes</b> — aucune place perdue.';
+  m.innerHTML = `<div class="card apinfo"><span>${n} produit${n > 1 ? 's' : ''} · ${pl.pages.length} page${pl.pages.length > 1 ? 's' : ''}</span><small>${msg}</small></div>
+  <div class="affm">${Object.entries(AFFMT).map(([k, [t, d]]) => `<button data-act="apf" data-f="${k}" class="${AFF.f === k ? 'on' : ''}"><b class="k">${k}</b><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+  ${html}
+  <div class="affbar row"><a class="btn grow" href="#affiches">${ic('plus', 20)}Ajouter</a><button class="btn pri" style="flex:1.6;height:56px" data-act="afpdf">${ic('print', 22, '#fff')}Imprimer</button></div>`;
+  vignettes(m);
+}
+
 
 function ecranAffiches(m) {
   entete('Affiches prix', 'Imprimer les prix pour les clients', 'accueil');
@@ -463,7 +502,7 @@ function ecranAffiches(m) {
   <div class="row" style="align-items:center"><div class="grow" style="min-width:0"><label class="search">${ic('search', 20)}<input id="afQ" type="search" autocomplete="off" placeholder="Chercher un produit" value="${esc(AFQ.q)}"></label></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="afscan" aria-label="Scanner">${ic('cam')}</button></div>
   <div class="affc">${['', ...cats].map(c => `<button data-act="afcat" data-c="${esc(c)}" class="${AFQ.c === c ? 'on' : ''}">${c ? esc(c) : 'Tous'}</button>`).join('')}</div>
   <div id="afL"></div>
-  <div class="affbar"><button class="btn pri w" style="height:56px;font-size:16.5px" data-act="afpdf">${ic('print', 22, '#fff')}<span id="afN"></span></button></div>`;
+  <div class="affbar"><button class="btn pri w" style="height:56px;font-size:16.5px" data-act="afap">${ic('print', 22, '#fff')}<span id="afN"></span></button></div>`;
   const q = $('afQ'); q.addEventListener('input', () => { AFQ.q = q.value; AFQ.n = 120; affDess(); });
   $('afB').onchange = e => { AFF.barre = e.target.checked; svAFF(); affDess(); };
   $('afK').onchange = e => { AFF.kilo = e.target.checked; svAFF(); };
@@ -479,7 +518,7 @@ function affDess() {
    ${L2.length > vis.length ? `<button class="more" data-act="afplus">Afficher plus (${L2.length - vis.length})</button>` : ''}`;
   vignettes(el);
   el.querySelectorAll('[data-old]').forEach(i => i.addEventListener('input', () => { const s = AFF.sel[i.dataset.old]; if (!s) return; const v = num(i.value); s.o = v > 0 ? r3(v) : 0; svAFF(); }));
-  const pg = affPages(), b = $('afN'); if (b) b.textContent = n ? `Aperçu et imprimer (${pg} page${pg > 1 ? 's' : ''})` : 'Cochez des produits';
+  const pg = affPages(), b = $('afN'); if (b) b.textContent = n ? `Aperçu avant impression (${pg} page${pg > 1 ? 's' : ''})` : 'Cochez des produits';
 }
 
 /* ---------- PDF ---------- */
@@ -995,6 +1034,9 @@ document.addEventListener('click', e => {
     afrien: () => { AFF.sel = {}; svAFF(); affDess(); },
     afplus: () => { AFQ.n += 120; affDess(); },
     afscan: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (!p) { toast('Code-barres inconnu : ' + c); return; } if (!(pv(p) > 0)) { toast(p.nom + ' : pas de prix de vente'); return; } AFF.sel[idA(p)] = AFF.sel[idA(p)] || {}; svAFF(); AFQ.q = p.nom; const q = $('afQ'); if (q) q.value = p.nom; affDess(); toast(p.nom + ' ✓'); },
+    afap: () => { if (!affChoisis().length) { toast('Cochez au moins un produit'); return; } aller('apercu'); },
+    apf: () => { AFF.f = t.dataset.f; svAFF(); rendre(true); },
+    aprm: () => { delete AFF.sel[t.dataset.id]; svAFF(); rendre(true); toast('Retiré de l’impression'); },
     afpdf: () => pdfAffiches().catch(err => toast('PDF impossible : ' + err.message)),
     trf: () => { TRF = t.dataset.f; rendre(); },
     trsel: () => { const p = trouverId(t.dataset.id); if (p) trChoisir(p); },
