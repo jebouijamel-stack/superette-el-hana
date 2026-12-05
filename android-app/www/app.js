@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.8';
+const VERSION = '1.1.9';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
