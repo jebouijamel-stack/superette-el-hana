@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.3';
+const VERSION = '1.1.5';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -205,7 +205,7 @@ function rendre(doux) {
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
   if (!CFG) { ecranLiaison(m); return; }
-  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro }[R.r] || ecranAccueil;
+  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches }[R.r] || ecranAccueil;
   E(m); vignettes(m); if (doux) m.scrollTop = top;
 }
 function majEtatSync() { const e = document.querySelector('[data-etat]'); if (e) e.outerHTML = carteEtat(); }
@@ -241,6 +241,19 @@ function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.de
   return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
 /* icônes 3D de l'accueil (dégradés, reflets et ombres) */
 const IC3D = {
+  affiche: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe6dc"/></linearGradient><linearGradient id="a2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="a3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><filter id="a4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
+   <ellipse cx="46" cy="88" rx="30" ry="4.5" fill="#000" opacity=".14"/>
+   <g filter="url(#a4)"><rect x="16" y="8" width="56" height="74" rx="7" fill="url(#a1)"/><rect x="16" y="8" width="56" height="18" rx="7" fill="url(#a3)"/><rect x="16" y="20" width="56" height="6" fill="url(#a3)"/>
+   <rect x="24" y="14" width="26" height="5" rx="2.5" fill="#fff" opacity=".85"/><circle cx="44" cy="46" r="13" fill="#FDEBDD"/><rect x="38" y="38" width="12" height="16" rx="3" fill="#7aa7d9"/><rect x="40" y="35" width="8" height="4" rx="1.5" fill="#3d6fa8"/>
+   <rect x="24" y="64" width="40" height="11" rx="5.5" fill="url(#a2)"/><rect x="28" y="68" width="18" height="3" rx="1.5" fill="#fff"/></g>
+   <g filter="url(#a4)"><path d="M58 50h22a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H58l-9-13z" fill="url(#a2)"/><circle cx="58.5" cy="63" r="3" fill="#fff"/><rect x="65" y="59" width="15" height="3" rx="1.5" fill="#fff"/><rect x="65" y="65" width="10" height="3" rx="1.5" fill="#fff" opacity=".8"/></g></svg>`,
+  transfert: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="r1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="r2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><linearGradient id="r3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be0d6"/><stop offset="1" stop-color="#0f8f86"/></linearGradient><filter id="r4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
+   <ellipse cx="48" cy="86" rx="36" ry="5" fill="#000" opacity=".14"/>
+   <g filter="url(#r4)"><rect x="6" y="30" width="52" height="38" rx="6" fill="url(#r1)"/><rect x="6" y="30" width="52" height="8" rx="6" fill="#fff" opacity=".35"/>
+   <path d="M58 40h16l12 14v14H58z" fill="url(#r2)"/><path d="M63 45h10l8 9H63z" fill="#8ec5ff" opacity=".85"/>
+   <circle cx="22" cy="72" r="9" fill="#2a2522"/><circle cx="22" cy="72" r="4" fill="#d9d2ca"/><circle cx="70" cy="72" r="9" fill="#2a2522"/><circle cx="70" cy="72" r="4" fill="#d9d2ca"/>
+   <path d="M18 49h18v-6l12 10-12 10v-6H18z" fill="#fff"/></g>
+   <g filter="url(#r4)"><circle cx="78" cy="22" r="14" fill="url(#r3)"/><path d="M71 22h10v-4l6 6-6 6v-4H71z" fill="#fff"/></g></svg>`,
   galerie: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ece3d9"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec5ff"/><stop offset="1" stop-color="#3d8be0"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be0a0"/><stop offset="1" stop-color="#1f9d55"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#E8590C"/></linearGradient><filter id="g5" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#7a3a10" flood-opacity=".28"/></filter></defs>
    <ellipse cx="48" cy="88" rx="30" ry="4.5" fill="#000" opacity=".13"/>
    <g filter="url(#g5)"><rect x="24" y="10" width="58" height="50" rx="8" fill="url(#g4)" transform="rotate(8 53 35)"/>
@@ -288,7 +301,284 @@ function ecranAccueil(m) {
    ${T('#inventaire', 'inventaire', 'Inventaire', n ? n + ' produit' + (n > 1 ? 's' : '') + ' saisi' + (n > 1 ? 's' : '') : 'Tableau des résultats')}
    ${T('#saisie', 'saisie', 'Exécuter inventaire', 'Code-barres ou nom, quantité')}
    ${T('#ajout', 'nouveau', 'Nouveau produit', 'Achat et vente')}
+   ${T('#affiches', 'affiche', 'Affiches prix', 'Étiquettes et affiches clients')}
+   ${T('#transferts', 'transfert', 'Transfert', 'Facture vers ' + esc(MAG.vers))}
   </div>${ST.err ? `<a href="#synchro" class="warn" style="text-decoration:none">${ic('sync', 18)}<span>Pas de liaison avec le PC magasin : ${esc(ST.err)}</span></a>` : ''}`;
+}
+
+
+/* ===================== TRANSFERT ENTRE MAGASINS =====================
+   Facture au prix d'achat, de Supérette El Hana vers El Manar 2. Aucun effet sur le stock.
+   Brouillon (modifiable, prix d'achat du jour) → Validé (n° TR-AAAA-NNNN, prix figés). */
+const MAG = { de: 'Supérette El Hana', vers: 'El Manar 2', adr: 'El Menzah 7', tel: '93 068 673', mf: '1001410/C' };
+let TR = LS.get('tr', { c: {}, l: [] }); if (!TR.c) TR.c = {}; if (!Array.isArray(TR.l)) TR.l = [];
+let TRF = 'tous', TRS = { p: null };
+const svTR = () => LS.set('tr', TR);
+const trBy = id => TR.l.find(t => t.id === id) || null;
+const trPA = l => { if (l.pa != null) return l.pa; const p = ligneInvP(l); return p ? (+p.prix || 0) : 0; };
+const trTot = t => r3(t.l.reduce((s, l) => s + trPA(l) * l.q, 0));
+const trArt = t => r3(t.l.reduce((s, l) => s + l.q, 0));
+const trNom = l => { const p = ligneInvP(l); return p ? p.nom : l.nom; };
+const trDate = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const trHeure = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function trNouveau() { const t = { id: 'tr' + Date.now().toString(36), no: '', d: Date.now(), s: 'b', l: [] }; TR.l.unshift(t); svTR(); aller('transfert/' + t.id); }
+function trBadge(t) { return t.s === 'v' ? '<span class="trb ok">Validé</span>' : '<span class="trb br">Brouillon</span>'; }
+
+function ecranTransferts(m) {
+  entete('Transferts', 'Factures au prix d’achat', 'accueil');
+  const now = new Date(), moisV = TR.l.filter(t => t.s === 'v' && new Date(t.d).getMonth() === now.getMonth() && new Date(t.d).getFullYear() === now.getFullYear());
+  const L2 = TR.l.filter(t => TRF === 'tous' || (TRF === 'b' ? t.s === 'b' : t.s === 'v'));
+  const mois = now.toLocaleDateString('fr-FR', { month: 'long' });
+  m.innerHTML = `<div class="kpi noir trk"><span><small>Transféré en ${mois} (prix d’achat)</small><b>${f3(moisV.reduce((s, t) => s + trTot(t), 0))}</b><small>${moisV.length} facture${moisV.length > 1 ? 's' : ''} validée${moisV.length > 1 ? 's' : ''} · ${String(r3(moisV.reduce((s, t) => s + trArt(t), 0))).replace('.', ',')} articles</small></span><span class="t3d-i">${IC3D.transfert}</span></div>
+  <div class="trf">${[['tous', 'Tous'], ['b', 'Brouillons'], ['v', 'Validés']].map(([k, t]) => `<button data-act="trf" data-f="${k}" class="${TRF === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="trl">${L2.length ? L2.map(t => `<a class="card trc" href="#transfert/${t.id}"><span class="l1"><b>${t.s === 'v' ? esc(t.no) : 'Brouillon'}</b><small>${trDate(t.d)} · ${trHeure(t.d)}</small>${trBadge(t)}</span>
+    <span class="l2">${esc(MAG.de)} <i>→</i> ${esc(MAG.vers)}</span><span class="l3"><small>${t.l.length} produit${t.l.length > 1 ? 's' : ''} · ${String(trArt(t)).replace('.', ',')} articles</small><b>${f3(trTot(t))}</b></span></a>`).join('') : '<div class="card empty">Aucune facture de transfert pour l’instant.</div>'}</div>
+  <button class="btn pri w" style="height:56px;font-size:17px" data-act="trnew">${ic('plus', 22, '#fff')}Nouveau transfert</button>`;
+}
+
+function ecranTransfert(m) {
+  const t = trBy(R.a); if (!t) { aller('transferts'); return; }
+  if (t.s === 'v') return ecranFacture(m, t);
+  entete('Nouveau transfert', esc(MAG.de) + ' → ' + esc(MAG.vers), 'transferts', `<button class="ib" data-act="trdel" aria-label="Supprimer le brouillon">${ic('del', 22)}</button>`);
+  const tot = trTot(t);
+  const rows = t.l.map((l, i) => `<tr data-act="trl" data-i="${i}"><td><b>${esc(trNom(l))}</b></td><td class="r">${String(l.q).replace('.', ',')}</td><td class="r">${f3(trPA(l))}</td><td class="r"><b>${f3(trPA(l) * l.q)}</b></td></tr>`).join('');
+  m.innerHTML = `<div class="card trmag"><span><small>DE</small><b>${esc(MAG.de)}</b></span><i>→</i><span><small>VERS</small><b>${esc(MAG.vers)}</b></span></div>
+  <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+   <div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="tQ" type="search" enterkeyhint="next" autocomplete="off" placeholder="Code-barres ou nom"></label><div class="ac-l" id="tAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="trscan" aria-label="Scanner avec la caméra">${ic('cam')}</button></div>
+   <div id="tSel"></div>
+   <div class="row"><label class="fld gros grow" style="margin:0"><span>Quantité</span><span class="in"><input id="tQte" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="1"></span></label><button class="btn pri" style="flex:1;height:58px;align-self:flex-end" data-act="tradd">${ic('plus', 20, '#fff')}Ajouter</button></div></div>
+  ${rows ? `<div class="card" style="overflow:hidden"><table class="tbl"><colgroup><col><col style="width:14%"><col style="width:21%"><col style="width:23%"></colgroup><thead><tr><th>Produit</th><th>Qté</th><th>P. achat</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="card empty">Scannez ou tapez le nom d’un produit pour l’ajouter au transfert.</div>'}
+  <div class="kpi noir trk"><span><small>${t.l.length} produit${t.l.length > 1 ? 's' : ''} · ${String(trArt(t)).replace('.', ',')} articles</small><small>Total au prix d’achat</small></span><b>${f3(tot)}</b></div>
+  <div class="row"><a class="btn grow" href="#transferts">Brouillon</a><button class="btn ok" style="flex:1.6" data-act="trval" ${t.l.length ? '' : 'disabled'}>${ic('check', 20, '#fff')}Valider la facture</button></div>
+  <div class="empty" style="padding:0 8px;font-size:12.5px">Le brouillon est gardé automatiquement. Les prix d’achat sont figés quand vous validez. Le stock n’est pas modifié.</div>`;
+  const q = $('tQ'), ac = $('tAc'), qt = $('tQte'); trDessSel();
+  q.addEventListener('input', () => { if (TRS.p && q.value !== TRS.p.nom) { TRS.p = null; trDessSel(); } const v = q.value.trim(); if (v.length < 2 || TRS.p) { ac.hidden = true; return; }
+    const r = chercher(v, '', 150); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produits${r.total > 150 ? ' — précisez le nom' : ''}</div>` : '') + r.res.map(p => `<button data-act="trsel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
+  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); if (!v) return;
+    const p = parCode(v) || (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })(); if (p) trChoisir(p); else if (/^\d{4,}$/.test(v)) toast('Code-barres inconnu : ' + v); });
+  qt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); trAjouter(); } });
+  setTimeout(() => (TRS.p ? qt : q).focus(), 80);
+}
+function trDessSel() { const el = $('tSel'); if (!el) return; const p = TRS.p;
+  el.innerHTML = p ? `<div class="sel">${vign(p)}<span class="tx"><span class="n">${esc(p.nom)}</span><span class="d">Prix d’achat : <b>${f3(p.prix)}</b></span></span></div>` : ''; vignettes(el); }
+function trChoisir(p) { TRS.p = p; const q = $('tQ'), ac = $('tAc'); if (q) q.value = p.nom; if (ac) { ac.hidden = true; ac.innerHTML = ''; } trDessSel(); const qt = $('tQte'); if (qt) { qt.focus(); qt.select(); } }
+function trAjouter() {
+  const t = trBy(R.a), p = TRS.p, qt = $('tQte'); if (!t || t.s !== 'b') return;
+  if (!p) { toast('Choisissez d’abord un produit'); const q = $('tQ'); if (q) q.focus(); return; }
+  const n = qt.value.trim() === '' ? 1 : num(qt.value); if (!(n > 0) || n > 1e6) { toast('Quantité invalide'); qt.focus(); return; }
+  const l = t.l.find(z => ligneInvP(z) === p); if (l) { l.q = r3(l.q + n); t.l.splice(t.l.indexOf(l), 1); t.l.unshift(l); } else t.l.unshift({ code: p.code || '', nom: p.nom, q: r3(n) });
+  t.d = Date.now(); svTR(); toast(p.nom + ' : ' + String(l ? l.q : n).replace('.', ',') + ' ✓'); TRS = { p: null }; rendre();
+}
+function trValider() {
+  const t = trBy(R.a); if (!t || !t.l.length) return;
+  confirmer('Valider la facture ?', `${t.l.length} produit(s) · total <b>${f3(trTot(t))}</b> au prix d’achat.<br>Après validation, la facture ne peut plus être modifiée.`, 'Valider', () => {
+    const y = new Date().getFullYear(); TR.c[y] = (TR.c[y] || 0) + 1;
+    t.no = 'TR-' + y + '-' + String(TR.c[y]).padStart(4, '0'); t.s = 'v'; t.d = Date.now();
+    t.l.forEach(l => { const p = ligneInvP(l); l.pa = p ? (+p.prix || 0) : (l.pa || 0); l.nom = p ? p.nom : l.nom; });
+    t.tot = trTot(t); svTR(); toast('Facture ' + t.no + ' validée'); rendre(); });
+}
+function ecranFacture(m, t) {
+  entete(t.no, 'Facture validée · ' + trDate(t.d), 'transferts');
+  const rows = t.l.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${esc(l.nom)}</td><td class="r">${String(l.q).replace('.', ',')}</td><td class="r">${f3(l.pa)}</td><td class="r"><b>${f3(l.pa * l.q)}</b></td></tr>`).join('');
+  m.innerHTML = `<div class="trpap">
+   <div class="trh"><span class="trlg"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="trlg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#D9480F"/><stop offset="1" stop-color="#FF8A3D"/></linearGradient></defs><g fill="url(#trlg)"><path d="M8 40h10v18H8z"/><path d="M23 32h10v26H23z"/><path d="M38 25h10v33H38z"/></g><path d="M6 34 L20 21 L29 29 L47 11" fill="none" stroke="url(#trlg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 7 L56 4 L53 20 Z" fill="#FF8A3D"/></svg></span><span><b>SUPERETTE EL HANA</b><small>${esc(MAG.adr)} · Tél. ${esc(MAG.tel)} · MF ${esc(MAG.mf)}</small></span></div>
+   <div class="trt"><span><b>FACTURE DE TRANSFERT</b><small>N° ${esc(t.no)}</small></span><small>Date : ${trDate(t.d)}<br>Heure : ${trHeure(t.d)}</small></div>
+   <div class="trp2"><div><small>EXPÉDITEUR</small>${esc(MAG.de)}</div><div><small>DESTINATAIRE</small>${esc(MAG.vers)}</div></div>
+   <table><thead><tr><th>N°</th><th>Désignation</th><th class="r">Qté</th><th class="r">P.A. U.</th><th class="r">Montant</th></tr></thead><tbody>${rows}</tbody></table>
+   <div class="trtot"><span><span>Nombre d’articles</span><b>${String(trArt(t)).replace('.', ',')}</b></span><span class="g"><b>TOTAL (prix d’achat)</b><b>${f3(t.tot != null ? t.tot : trTot(t))} DT</b></span></div>
+   <p>Valorisé au prix d’achat. Document interne entre magasins — sans impact sur le stock.</p>
+   <div class="trsig"><span>Signature expéditeur</span><span>Signature réceptionnaire</span></div></div>
+  <div class="row"><button class="btn pri grow" style="height:56px" data-act="trpdf">${ic('print', 20, '#fff')}PDF · Partager / Imprimer</button></div>
+  <button class="more" style="color:var(--r)" data-act="trdel">Supprimer cette facture</button>`;
+}
+async function pdfTransfert(t) {
+  if (!window.PDFLib) { toast('Module PDF absent'); return; }
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib, doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  const ok = s => Array.from(String(s)).map(c => { try { F.encodeText(c); return c; } catch (e) { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, ''); try { F.encodeText(n); return n; } catch (x) { return '?'; } } }).join('');
+  const W = 595.28, H = 841.89, M = 40, cw = W - 2 * M, col = [0.07, 0.47, 0.12, 0.16, 0.18].map(x => x * cw), xs = col.reduce((a, w, i) => (a.push((a[i - 1] || M) + (i ? col[i - 1] : 0)), a), []);
+  const OR = rgb(0.91, 0.35, 0.05), NO = rgb(0.17, 0.17, 0.17), GR = rgb(0.45, 0.42, 0.4);
+  const T = (s, x, y, sz, f, c) => pg.drawText(ok(s), { x, y, size: sz, font: f || F, color: c || NO });
+  const TR_ = (s, xr, y, sz, f, c) => { const v = ok(s); T(v, xr - (f || F).widthOfTextAtSize(v, sz), y, sz, f, c); };
+  const fit = (s, f, sz, w) => { s = ok(s); if (f.widthOfTextAtSize(s, sz) <= w) return s; while (s.length > 1 && f.widthOfTextAtSize(s + '…', sz) > w) s = s.slice(0, -1); return s + '…'; };
+  let pg, y, n = 0;
+  const entetes = () => { pg.drawRectangle({ x: M, y: y - 20, width: cw, height: 22, color: NO });
+    ['N°', 'Désignation', 'Qté', 'P.A. unit.', 'Montant'].forEach((h, i) => { const s = ok(h), tw = FB.widthOfTextAtSize(s, 9.5); pg.drawText(s, { x: i === 1 ? xs[i] + 6 : xs[i] + (col[i] - tw) / 2, y: y - 13, size: 9.5, font: FB, color: rgb(1, 1, 1) }); }); y -= 22; };
+  const page = () => { pg = doc.addPage([W, H]); y = H - M; n++;
+    if (n === 1) {
+      T('SUPERETTE EL HANA', M, y - 16, 17, FB); T(MAG.adr + '  ·  Tél. ' + MAG.tel + '  ·  MF ' + MAG.mf, M, y - 32, 9.5, F, GR);
+      TR_('FACTURE DE TRANSFERT', M + cw, y - 16, 15, FB, OR); TR_('N° ' + t.no, M + cw, y - 32, 11, FB);
+      TR_('Date : ' + trDate(t.d) + '   Heure : ' + trHeure(t.d), M + cw, y - 46, 9.5, F, GR);
+      y -= 58; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 2, color: OR }); y -= 14;
+      const bw = (cw - 14) / 2;
+      [[MAG.de, 'EXPÉDITEUR', MAG.adr], [MAG.vers, 'DESTINATAIRE', '']].forEach(([nm, lb, sub], i) => { const x = M + i * (bw + 14);
+        pg.drawRectangle({ x, y: y - 46, width: bw, height: 46, borderColor: rgb(0.9, 0.84, 0.78), borderWidth: 1 });
+        T(lb, x + 10, y - 14, 8.5, FB, OR); T(nm, x + 10, y - 30, 12, FB); if (sub) T(sub, x + 10, y - 41, 8.5, F, GR); });
+      y -= 62;
+    }
+    entetes(); };
+  page();
+  t.l.forEach((l, i) => { if (y < M + 60) page(); y -= 18; if (i % 2) pg.drawRectangle({ x: M, y: y - 5, width: cw, height: 18, color: rgb(0.99, 0.96, 0.93) });
+    const c = (s, k, f, al) => { const w = col[k] - 10, v = fit(s, f, 9.5, w), tw = f.widthOfTextAtSize(v, 9.5), x = al === 'c' ? xs[k] + (col[k] - tw) / 2 : al === 'r' ? xs[k] + col[k] - 6 - tw : xs[k] + 6; pg.drawText(v, { x, y, size: 9.5, font: f, color: NO }); };
+    c(String(i + 1), 0, F, 'c'); c(l.nom, 1, F); c(String(l.q).replace('.', ','), 2, F, 'r'); c(f3(l.pa), 3, F, 'r'); c(f3(l.pa * l.q), 4, FB, 'r'); });
+  if (y < M + 170) { page(); }
+  y -= 12; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 1, color: NO });
+  const bx = M + cw * 0.5; y -= 18; T('Nombre d’articles', bx, y, 10); TR_(String(trArt(t)).replace('.', ','), M + cw, y, 10, FB);
+  y -= 26; pg.drawRectangle({ x: bx - 8, y: y - 8, width: M + cw - bx + 8, height: 24, color: rgb(0.99, 0.92, 0.87) });
+  T('TOTAL (prix d’achat)', bx, y, 11.5, FB); TR_(f3(t.tot != null ? t.tot : trTot(t)) + ' DT', M + cw - 6, y, 12.5, FB);
+  y -= 30; T('Valorisé au prix d’achat. Document interne entre magasins — sans impact sur le stock.', M, y, 8.5, F, GR);
+  y -= 22; const sw = (cw - 20) / 2;
+  ['Signature expéditeur', 'Signature réceptionnaire'].forEach((s, i) => { const x = M + i * (sw + 20); pg.drawRectangle({ x, y: y - 70, width: sw, height: 70, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.8, borderDashArray: [3, 3] }); T(s, x + 8, y - 14, 9, F, GR); });
+  const pages = doc.getPages(); pages.forEach((p, i) => p.drawText(ok(t.no + '  ·  Page ' + (i + 1) + ' / ' + pages.length), { x: W - M - 140, y: 18, size: 8, font: F, color: GR }));
+  await partagerPdf('Transfert_' + t.no + '.pdf', await doc.save());
+}
+
+
+/* ===================== AFFICHES PRIX (clients) =====================
+   A : étiquettes de rayon (24 / page) · B : affiches vedette (2 / page) · C : tableau des prix.
+   Options : prix barré (promotion) et prix au kilo / au litre. */
+let AFF = LS.get('aff', { f: 'A', sel: {}, barre: false, kilo: true }); if (!AFF.sel) AFF.sel = {};
+let AFQ = { q: '', c: '', n: 120 };
+const svAFF = () => LS.set('aff', AFF);
+const AFFMT = { A: ['Étiquettes', '24 / page'], B: ['Affiches', '2 / page'], C: ['Tableau', 'liste'] };
+function affUnite(p) {
+  const v = pv(p); if (!(v > 0)) return null;
+  if (ex(p).poids) return { t: 'Prix au kg', v };
+  const m = String(p.nom).match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|cl|ml)\b/i); if (!m) return null;
+  let q = parseFloat(m[1].replace(',', '.')); const u = m[2].toLowerCase(); if (!(q > 0)) return null;
+  const kg = u === 'kg' ? q : (u === 'g' || u === 'gr') ? q / 1000 : null, L_ = u === 'l' ? q : u === 'cl' ? q / 100 : u === 'ml' ? q / 1000 : null;
+  const base = kg != null ? kg : L_; if (!base) return null;
+  return { t: f3(v / base) + ' DT / ' + (kg != null ? 'kg' : 'L'), v: v / base, u: kg != null ? 'kg' : 'L' };
+}
+const affOld = id => { const s = AFF.sel[id]; return s && s.o > 0 ? s.o : 0; };
+function affListe() { const q = AFQ.q.trim(); let L2 = q.length >= 1 ? chercher(q, AFQ.c, 2000).res : L.filter(p => !AFQ.c || cat(p) === AFQ.c).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  return L2.filter(p => pv(p) > 0); }
+function affChoisis() { return L.filter(p => AFF.sel[idA(p)] && pv(p) > 0).sort((a, b) => (cat(a) || '').localeCompare(cat(b) || '', 'fr') || a.nom.localeCompare(b.nom, 'fr')); }
+function affPages() { const n = affChoisis().length; if (!n) return 0; return AFF.f === 'A' ? Math.ceil(n / 24) : AFF.f === 'B' ? Math.ceil(n / 2) : Math.max(1, Math.ceil(n / 44)); }
+
+function ecranAffiches(m) {
+  entete('Affiches prix', 'Imprimer les prix pour les clients', 'accueil');
+  const cats = categories();
+  m.innerHTML = `<div class="affm">${Object.entries(AFFMT).map(([k, [t, d]]) => `<button data-act="afff" data-f="${k}" class="${AFF.f === k ? 'on' : ''}"><b class="k">${k}</b><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+  <div class="affo"><label><input type="checkbox" id="afB" ${AFF.barre ? 'checked' : ''}><span>Prix barré <small>(promotion)</small></span></label><label><input type="checkbox" id="afK" ${AFF.kilo ? 'checked' : ''}><span>Prix au kilo / litre</span></label></div>
+  <div class="row" style="align-items:center"><div class="grow" style="min-width:0"><label class="search">${ic('search', 20)}<input id="afQ" type="search" autocomplete="off" placeholder="Chercher un produit" value="${esc(AFQ.q)}"></label></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="afscan" aria-label="Scanner">${ic('cam')}</button></div>
+  <div class="affc">${['', ...cats].map(c => `<button data-act="afcat" data-c="${esc(c)}" class="${AFQ.c === c ? 'on' : ''}">${c ? esc(c) : 'Tous'}</button>`).join('')}</div>
+  <div id="afL"></div>
+  <div class="affbar"><button class="btn pri w" style="height:56px;font-size:16.5px" data-act="afpdf">${ic('print', 22, '#fff')}<span id="afN"></span></button></div>`;
+  const q = $('afQ'); q.addEventListener('input', () => { AFQ.q = q.value; AFQ.n = 120; affDess(); });
+  $('afB').onchange = e => { AFF.barre = e.target.checked; svAFF(); affDess(); };
+  $('afK').onchange = e => { AFF.kilo = e.target.checked; svAFF(); };
+  affDess();
+}
+function affDess() {
+  const el = $('afL'); if (!el) return; const L2 = affListe(), n = Object.keys(AFF.sel).length;
+  const vis = L2.slice(0, AFQ.n);
+  el.innerHTML = `<div class="affh"><span>${n} produit${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}</span><span><button data-act="aftout">Tout cocher</button>${n ? ' · <button data-act="afrien">Tout décocher</button>' : ''}</span></div>
+   <div class="card affl">${vis.map(p => { const id = idA(p), on = !!AFF.sel[id], u = AFF.kilo ? affUnite(p) : null;
+     return `<div class="afr${on ? ' on' : ''}"><label><input type="checkbox" data-act="afsel" data-id="${esc(id)}" ${on ? 'checked' : ''}>${vign(p)}<span class="tx"><span class="n">${esc(p.nom)}</span>${u ? `<span class="d">${esc(u.t)}</span>` : ''}</span><b>${f3(pv(p))}</b></label>
+     ${on && AFF.barre ? `<span class="afo">Ancien prix <input class="nb" inputmode="decimal" data-old="${esc(id)}" value="${affOld(id) ? String(affOld(id)).replace('.', ',') : ''}" placeholder="—"></span>` : ''}</div>`; }).join('') || '<div class="empty">Aucun produit avec un prix de vente.</div>'}</div>
+   ${L2.length > vis.length ? `<button class="more" data-act="afplus">Afficher plus (${L2.length - vis.length})</button>` : ''}`;
+  vignettes(el);
+  el.querySelectorAll('[data-old]').forEach(i => i.addEventListener('input', () => { const s = AFF.sel[i.dataset.old]; if (!s) return; const v = num(i.value); s.o = v > 0 ? r3(v) : 0; svAFF(); }));
+  const pg = affPages(), b = $('afN'); if (b) b.textContent = n ? `Aperçu et imprimer (${pg} page${pg > 1 ? 's' : ''})` : 'Cochez des produits';
+}
+
+/* ---------- PDF ---------- */
+async function affImage(doc, p, cache) {
+  if (!p.pid) return null; if (cache.has(p.pid)) return cache.get(p.pid);
+  const prom = (async () => { const d = await PH.get(p.pid); if (!d) return null;
+    const jpg = await new Promise(ok => { const im = new Image(); im.onload = () => { const s = Math.min(1, 400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.88)); }; im.onerror = () => ok(null); im.src = d; });
+    if (!jpg) return null; const bin = atob(jpg.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); try { return await doc.embedJpg(u8); } catch (e) { return null; } })();
+  cache.set(p.pid, prom); return prom;
+}
+async function pdfAffiches() {
+  const P = affChoisis(); if (!P.length) { toast('Cochez au moins un produit'); return; }
+  if (!window.PDFLib) { toast('Module PDF absent'); return; }
+  toast('Préparation du PDF…');
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib, doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  const ok = s => Array.from(String(s)).map(c => { try { F.encodeText(c); return c; } catch (e) { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, ''); try { F.encodeText(n); return n; } catch (x) { return '?'; } } }).join('');
+  const OR = rgb(0.91, 0.35, 0.05), OR2 = rgb(1, 0.54, 0.24), ORF = rgb(0.76, 0.25, 0.05), NO = rgb(0.17, 0.17, 0.17), GR = rgb(0.48, 0.44, 0.4), BL = rgb(1, 1, 1), CR = rgb(1, 0.95, 0.91), CR2 = rgb(0.99, 0.92, 0.87), BO = rgb(0.94, 0.86, 0.8);
+  const W = 595.28, H = 841.89, cache = new Map(), date = new Date().toLocaleDateString('fr-FR');
+  let pg;
+  const T = (s, x, y, sz, f, c, o) => pg.drawText(ok(s), Object.assign({ x, y, size: sz, font: f || F, color: c || NO }, o || {}));
+  const wd = (s, sz, f) => (f || F).widthOfTextAtSize(ok(s), sz);
+  const TC = (s, cx, y, sz, f, c) => T(s, cx - wd(s, sz, f) / 2, y, sz, f, c);
+  const TRr = (s, xr, y, sz, f, c) => T(s, xr - wd(s, sz, f), y, sz, f, c);
+  const RR = (x, y, w, h, r, o) => pg.drawSvgPath(`M${r},0 H${w - r} A${r},${r} 0 0 1 ${w},${r} V${h - r} A${r},${r} 0 0 1 ${w - r},${h} H${r} A${r},${r} 0 0 1 0,${h - r} V${r} A${r},${r} 0 0 1 ${r},0 Z`, Object.assign({ x, y: y + h }, o));
+  const wrap = (s, sz, f, w, max) => { const mots = ok(s).split(/\s+/), L2 = []; let cur = '';
+    for (const m of mots) { const t = cur ? cur + ' ' + m : m; if (wd(t, sz, f) <= w) cur = t; else { if (cur) L2.push(cur); cur = m; } } if (cur) L2.push(cur);
+    if (L2.length > max) { L2.length = max; let l = L2[max - 1]; while (l.length > 1 && wd(l + '…', sz, f) > w) l = l.slice(0, -1); L2[max - 1] = l + '…'; } return L2; };
+  const fit = (s, sz, f, w) => { s = ok(s); if (wd(s, sz, f) <= w) return s; while (s.length > 1 && wd(s + '…', sz, f) > w) s = s.slice(0, -1); return s + '…'; };
+  const prix = v => { const [a, b] = f3(v).split(','); return [a, b]; };
+  const img = async (p, cx, cy, mw, mh) => { const im = await affImage(doc, p, cache); if (!im) return false; const s = Math.min(mw / im.width, mh / im.height); const w = im.width * s, h = im.height * s; pg.drawImage(im, { x: cx - w / 2, y: cy - h / 2, width: w, height: h }); return true; };
+  const logo = (x, y, s) => { const k = s / 64; [[8, 40, 10, 18], [23, 32, 10, 26], [38, 25, 10, 33]].forEach(([a, b, c, d]) => pg.drawRectangle({ x: x + a * k, y: y + (64 - b - d) * k, width: c * k, height: d * k, color: OR }));
+    pg.drawSvgPath('M6 34 L20 21 L29 29 L47 11', { x, y: y + s, scale: k, borderColor: OR2, borderWidth: 6 * k }); pg.drawSvgPath('M40 7 L56 4 L53 20 Z', { x, y: y + s, scale: k, color: OR2 }); };
+  const barre = (s, x, y, sz, c) => { T(s, x, y, sz, F, c || GR); pg.drawLine({ start: { x: x - 1, y: y + sz * 0.32 }, end: { x: x + wd(s, sz) + 1, y: y + sz * 0.32 }, thickness: Math.max(0.8, sz / 11), color: rgb(0.84, 0.2, 0.2) }); };
+  const unite = p => AFF.kilo ? affUnite(p) : null;
+
+  if (AFF.f === 'A') {                         // 24 étiquettes : 4 colonnes x 6 lignes
+    const M = 22, top = 36, cols = 4, rows = 6, gap = 7, cw = (W - 2 * M - (cols - 1) * gap) / cols, ch = (H - 2 * M - top - 12 - (rows - 1) * gap) / rows;
+    for (let i = 0; i < P.length; i++) {
+      if (i % 24 === 0) { pg = doc.addPage([W, H]); logo(M, H - M - 24, 24); T('SUPERETTE EL HANA', M + 30, H - M - 12, 12, FB); T('Étiquettes de prix · à découper', M + 30, H - M - 23, 7.5, F, GR); TRr(date, W - M, H - M - 12, 8, F, GR); }
+      const p = P[i], k = i % 24, c = k % cols, r = Math.floor(k / cols), x = M + c * (cw + gap), y = H - M - top - (r + 1) * ch - r * gap;
+      RR(x, y, cw, ch, 8, { color: BL, borderColor: BO, borderWidth: 1 });
+      const ih = ch * 0.42; RR(x + 3, y + ch - ih - 3, cw - 6, ih, 6, { color: CR });
+      await img(p, x + cw / 2, y + ch - 3 - ih / 2, cw - 20, ih - 8);
+      const cat_ = (cat(p) || '').split(' &')[0].toUpperCase(); if (cat_) { const t = fit(cat_, 5.5, FB, cw - 20), tw = wd(t, 5.5, FB); RR(x + 6, y + ch - 14, tw + 6, 9, 2.5, { color: CR2 }); T(t, x + 9, y + ch - 11.5, 5.5, FB, ORF); }
+      const nl = wrap(p.nom, 8, FB, cw - 12, 2); nl.forEach((l, j) => T(l, x + 6, y + ch - ih - 15 - j * 9.5, 8, FB));
+      const u = unite(p); if (u) T(u.t, x + 6, y + 27, 6, F, GR);
+      const bh = 21; RR(x, y, cw, bh, 8, { color: OR }); pg.drawRectangle({ x, y: y + bh - 8, width: cw, height: 8, color: OR });
+      const [a, b] = prix(pv(p)), sA = 15, sB = 9, wA = wd(a, sA, FB), wB = wd(',' + b, sB, FB), wD = wd('DT', 6, FB), xr = x + cw - 6;
+      T('DT', xr - wD, y + 6, 6, FB, BL); T(',' + b, xr - wD - 2 - wB, y + 6, sB, FB, BL); T(a, xr - wD - 2 - wB - wA, y + 6, sA, FB, BL);
+      const o = AFF.barre ? affOld(idA(p)) : 0; if (o > pv(p)) barre(f3(o), x + 6, y + 7, 7.5, BL); else T('PRIX', x + 6, y + 7.5, 6, FB, BL);
+    }
+  } else if (AFF.f === 'B') {                  // 2 affiches par page
+    const hh = H / 2;
+    const affiche = async (p, y0) => {
+      pg.drawRectangle({ x: 0, y: y0, width: W, height: hh, color: rgb(1, 0.97, 0.94) });
+      pg.drawCircle({ x: W - 110, y: y0 + hh - 20, size: 190, color: OR });
+      pg.drawRectangle({ x: 0, y: y0 + hh - 1, width: W, height: 1, color: rgb(1, 0.97, 0.94) });
+      pg.drawSvgPath(`M0,30 L${W},0 L${W},75 L0,75 Z`, { x: 0, y: y0 + 75, color: NO });
+      logo(34, y0 + hh - 52, 26); T('SUPERETTE EL HANA', 66, y0 + hh - 42, 12.5, FB, NO);
+      const cc = (cat(p) || 'Produit').toUpperCase(), cw2 = wd(cc, 8.5, FB) + 18; RR(34, y0 + hh - 100, cw2, 18, 9, { color: NO }); T(cc, 43, y0 + hh - 94, 8.5, FB, BL);
+      const nl = wrap(p.nom, 28, FB, 280, 2); nl.forEach((l, j) => T(l, 34, y0 + hh - 132 - j * 31, 28, FB));
+      const py = y0 + hh - 132 - nl.length * 31 - 70;
+      const o = AFF.barre ? affOld(idA(p)) : 0; if (o > pv(p)) { T('au lieu de', 36, py + 76, 10, F, GR); barre(f3(o) + ' DT', 92, py + 76, 14, rgb(0.35, 0.33, 0.31)); }
+      const [a, b] = prix(pv(p)); T(a, 32, py, 86, FB, OR); const wa = wd(a, 86, FB); T(',' + b, 34 + wa, py + 34, 32, FB, OR); T('DT', 36 + wa, py + 6, 18, FB, NO);
+      const u = unite(p); if (u) T(u.t, 36, py - 20, 11, FB, GR);
+      const cx = W - 150, cy = y0 + hh / 2 + 22; pg.drawCircle({ x: cx, y: cy - 5, size: 108, color: rgb(0.95, 0.89, 0.83) }); pg.drawCircle({ x: cx, y: cy, size: 105, color: BL });
+      await img(p, cx, cy, 150, 160);
+      T('Le bon prix, tous les jours', 34, y0 + 18, 10.5, FB, BL); TRr('El Menzah 7', W - 34, y0 + 18, 10.5, FB, OR2);
+    };
+    for (let i = 0; i < P.length; i += 2) {        // le bas d'abord : l'affiche du haut recouvre ce qui déborde
+      pg = doc.addPage([W, H]); if (P[i + 1]) await affiche(P[i + 1], 0); await affiche(P[i], hh);
+      if (P[i + 1]) for (let d = 10; d < W; d += 12) pg.drawLine({ start: { x: d, y: hh }, end: { x: d + 6, y: hh }, thickness: 0.8, color: rgb(0.75, 0.68, 0.62) });
+    }
+  } else {                                      // C : tableau des prix
+    const M = 30, colW = (W - 2 * M - 24) / 2, rh = 30, foot = 30;
+    const groups = []; P.forEach(p => { const c = cat(p) || 'Autres'; let g = groups.find(g => g.c === c); if (!g) groups.push(g = { c, l: [] }); g.l.push(p); });
+    let col = 0, y = 0, x = M, first = true;
+    const newPage = () => { pg = doc.addPage([W, H]); const hb = first ? 118 : 46;
+      pg.drawRectangle({ x: 0, y: H - hb, width: W, height: hb, color: NO }); pg.drawCircle({ x: W - 40, y: H - 10, size: first ? 120 : 50, color: OR });
+      if (first) { RR(M, H - 88, 56, 56, 14, { color: BL }); logo(M + 7, H - 81, 42); T('NOS PRIX', M + 72, H - 58, 26, FB, BL); T('Supérette El Hana · El Menzah 7', M + 72, H - 76, 11, F, rgb(0.85, 0.81, 0.78)); TRr('Mis à jour le ' + date, W - M, H - 104, 9.5, FB, BL); }
+      else { T('NOS PRIX', M, H - 30, 16, FB, BL); TRr('Supérette El Hana', W - M - 70, H - 30, 10, F, BL); }
+      pg.drawRectangle({ x: 0, y: 0, width: W, height: foot - 6, color: CR2 }); T('Prix en dinars tunisiens (DT), TTC', M, 9, 9, FB, ORF); TRr('Merci de votre visite !', W - M, 9, 9, FB, ORF);
+      col = 0; x = M; y = H - hb - 20; first = false; };
+    newPage(); let yStart = y;
+    const place = h => { if (y - h < foot + 4) { if (col === 0) { col = 1; x = M + colW + 24; y = yStart; } else { newPage(); yStart = y; } } };
+    for (const g of groups) {
+      place(22 + rh); pg.drawRectangle({ x, y: y - 16, width: 4, height: 15, color: OR }); const ct = g.c.toUpperCase(); T(ct, x + 10, y - 12, 10, FB, ORF);
+      pg.drawLine({ start: { x: x + 16 + wd(ct, 10, FB), y: y - 8 }, end: { x: x + colW, y: y - 8 }, thickness: 0.8, color: BO }); y -= 24;
+      for (const p of g.l) { place(rh);
+        RR(x, y - 26, 26, 26, 6, { color: CR }); await img(p, x + 13, y - 13, 22, 22);
+        const pr = f3(pv(p)), pw = wd(pr, 10.5, FB) + 12; RR(x + colW - pw, y - 21, pw, 16, 4, { color: NO }); T(pr, x + colW - pw + 6, y - 16.5, 10.5, FB, BL);
+        let xr = x + colW - pw - 6; const o = AFF.barre ? affOld(idA(p)) : 0; if (o > pv(p)) { const s = f3(o), sw = wd(s, 8.5); barre(s, xr - sw, y - 16, 8.5); xr -= sw + 8; }
+        const u = unite(p); T(fit(p.nom, 9.5, FB, xr - x - 34), x + 32, y - (u ? 12 : 16), 9.5, FB); if (u) T(u.t, x + 32, y - 22, 6.5, F, GR);
+        pg.drawLine({ start: { x, y: y - rh + 1 }, end: { x: x + colW, y: y - rh + 1 }, thickness: 0.5, color: rgb(0.95, 0.9, 0.86) }); y -= rh; }
+      y -= 8;
+    }
+  }
+  const pages = doc.getPages(); if (pages.length > 1) pages.forEach((p, i) => p.drawText(ok((i + 1) + ' / ' + pages.length), { x: W / 2 - 10, y: AFF.f === 'C' ? 30 : 8, size: 7, font: F, color: GR }));
+  await partagerPdf('Prix_' + { A: 'Etiquettes', B: 'Affiches', C: 'Tableau' }[AFF.f] + '_' + new Date().toISOString().slice(0, 10) + '.pdf', await doc.save());
 }
 
 /* --- Exécuter l'inventaire : code-barres ou nom, quantité, Valider --- */
@@ -554,6 +844,7 @@ async function boucleCamera() {
 }
 function scanDouchette(code) {
   if (R.r === 'saisie') { const p = parCode(code); if (p) choisirSaisie(p); else inconnu(code); return; }
+  if (R.r === 'transfert') { const p = parCode(code); if (p) trChoisir(p); else toast('Code-barres inconnu : ' + code); return; }
   if (ENCOURS) ENCOURS.ok();                 // valide l'article précédent avec la quantité tapée
   const p = parCode(code);
   if (!p) { setTimeout(() => confirmer('Code-barres inconnu', `Aucun article n’a le code <b>${esc(code)}</b>. Voulez-vous créer ce produit ?`, 'Créer le produit', () => aller('ajout/code:' + encodeURIComponent(code))), 60); return; }
@@ -562,7 +853,7 @@ function scanDouchette(code) {
 /* douchette (lecteur Bluetooth / USB) : les chiffres arrivent très vite puis « Entrée » */
 const KB = { b: '', t: 0, t0: 0 };
 document.addEventListener('keydown', e => {
-  if ((R.r !== 'inventaire' && R.r !== 'saisie') || !CFG) return;
+  if ((R.r !== 'inventaire' && R.r !== 'saisie' && !(R.r === 'transfert' && $('tQ'))) || !CFG) return;
   const now = performance.now();
   if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) { if (now - KB.t > 80) { KB.b = ''; KB.t0 = now; } KB.b += e.key; KB.t = now; return; }
   if (e.key === 'Enter' || e.key === 'Tab') {
@@ -696,6 +987,27 @@ document.addEventListener('click', e => {
     scansai: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (p) choisirSaisie(p); else inconnu(c); },
     saisel: () => { const p = trouverId(t.dataset.id); if (p) choisirSaisie(p); },
     saival: validerSaisie,
+    trnew: trNouveau,
+    afff: () => { AFF.f = t.dataset.f; svAFF(); rendre(true); },
+    afcat: () => { AFQ.c = t.dataset.c; AFQ.n = 120; rendre(true); },
+    afsel: () => { const id = t.dataset.id; if (t.checked) AFF.sel[id] = AFF.sel[id] || {}; else delete AFF.sel[id]; svAFF(); affDess(); },
+    aftout: () => { affListe().forEach(p => { const id = idA(p); AFF.sel[id] = AFF.sel[id] || {}; }); svAFF(); affDess(); },
+    afrien: () => { AFF.sel = {}; svAFF(); affDess(); },
+    afplus: () => { AFQ.n += 120; affDess(); },
+    afscan: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (!p) { toast('Code-barres inconnu : ' + c); return; } if (!(pv(p) > 0)) { toast(p.nom + ' : pas de prix de vente'); return; } AFF.sel[idA(p)] = AFF.sel[idA(p)] || {}; svAFF(); AFQ.q = p.nom; const q = $('afQ'); if (q) q.value = p.nom; affDess(); toast(p.nom + ' ✓'); },
+    afpdf: () => pdfAffiches().catch(err => toast('PDF impossible : ' + err.message)),
+    trf: () => { TRF = t.dataset.f; rendre(); },
+    trsel: () => { const p = trouverId(t.dataset.id); if (p) trChoisir(p); },
+    trscan: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (p) trChoisir(p); else toast('Code-barres inconnu : ' + c); },
+    tradd: trAjouter, trval: trValider,
+    trpdf: () => { const x = trBy(R.a); if (x) pdfTransfert(x).catch(err => toast('PDF impossible : ' + err.message)); },
+    trdel: () => { const x = trBy(R.a); if (!x) return; confirmer(x.s === 'v' ? 'Supprimer la facture ' + x.no + ' ?' : 'Supprimer ce brouillon ?', x.s === 'v' ? 'La facture sera effacée de ce téléphone. Son numéro ne sera pas réutilisé.' : 'Les produits saisis seront effacés.', 'Supprimer', () => { TR.l = TR.l.filter(z => z !== x); svTR(); aller('transferts'); toast('Supprimé'); }, true); },
+    trl: () => { const x = trBy(R.a), l = x && x.l[+t.dataset.i]; if (!l) return; feuille(`<h3>${esc(trNom(l))}</h3><p style="color:var(--s)">Prix d’achat : <b>${f3(trPA(l))}</b></p><div style="font-size:12.5px;font-weight:700;color:var(--s);margin-bottom:-6px">Quantité</div><input class="qty" id="qe" inputmode="decimal" value="${String(l.q).replace('.', ',')}">
+      <div class="row"><button class="btn dan" style="flex:1" data-s>${ic('del', 20)}Supprimer</button><button class="btn ok" style="flex:1.4" data-y>${ic('check', 20, '#fff')}Valider</button></div><button class="btn w" data-x>Fermer</button>`, b => {
+      const q = b.querySelector('#qe'); setTimeout(() => { q.focus(); q.select(); }, 80);
+      const ok = () => { const n = num(q.value); if (!(n >= 0) || n > 1e6) { toast('Quantité invalide'); return; } if (n === 0) x.l.splice(x.l.indexOf(l), 1); else l.q = r3(n); svTR(); fermer(); rendre(true); toast('Quantité enregistrée'); };
+      b.querySelector('[data-y]').onclick = ok; q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); b.querySelector('[data-x]').onclick = () => fermer();
+      b.querySelector('[data-s]').onclick = () => { x.l.splice(x.l.indexOf(l), 1); svTR(); fermer(); rendre(true); toast('Ligne supprimée'); }; }); },
     invadd: () => { const p = trouverId(t.dataset.id); if (!p) return; const q = $('invQ'); if (q) { q.value = ''; const ac = $('invAc'); if (ac) { ac.hidden = true; ac.innerHTML = ''; } } ajouterInv(p); },
     ptype: () => { PRIX.type = t.dataset.t; rendre(); },
     farr: () => choisir('Arrondi du prix de vente', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; if (BROUILLON) { BROUILLON.arr = v; if (BROUILLON.id) garderArr(BROUILLON.id); } const b = $('farr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const mg = $('fMg'); if (mg && mg.value.trim() && BROUILLON && BROUILLON.marge) BROUILLON.marge(); else { const fv = $('fVen'), n = num(fv.value); if (n > 0) { fv.value = f3(versHaut(n, ARR)); fv.dispatchEvent(new Event('input')); } } }),
