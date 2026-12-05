@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.7';
+const VERSION = '1.1.8';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -181,7 +181,10 @@ const depuis = t => { if (!t) return 'jamais'; const s = Math.round((Date.now() 
 /* ---------- interface ---------- */
 let tToast = null;
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(() => e.classList.remove('on'), 3200); }
-function feuille(html, init) { $('toast').classList.remove('on'); const s = $('sheet'), b = s.querySelector('.sh-box'); b.innerHTML = html; s.hidden = false; history.pushState({ sheet: 1 }, ''); if (init) init(b); const f = b.querySelector('[autofocus]'); if (f) setTimeout(() => { f.focus(); if (f.select) f.select(); }, 80); }
+/* une fenêtre avec un champ à saisir s'ouvre en HAUT de l'écran : le clavier ne peut pas la cacher */
+function feuilleClavier() { const s = $('sheet'); if (!s || s.hidden || !window.visualViewport) return; const v = window.visualViewport, bas = Math.max(0, window.innerHeight - v.height - v.offsetTop); s.style.paddingBottom = bas > 60 ? bas + 'px' : ''; }
+if (window.visualViewport) { visualViewport.addEventListener('resize', feuilleClavier); visualViewport.addEventListener('scroll', feuilleClavier); }
+function feuille(html, init) { $('toast').classList.remove('on'); const s = $('sheet'), b = s.querySelector('.sh-box'); b.innerHTML = html; s.classList.toggle('haut', !!b.querySelector('input:not([type=checkbox]):not([type=radio]), textarea')); s.style.paddingBottom = ''; s.hidden = false; history.pushState({ sheet: 1 }, ''); if (init) init(b); const f = b.querySelector('[autofocus]'); if (f) setTimeout(() => { f.focus(); if (f.select) f.select(); }, 80); }
 let POP_IGN = 0, ENCOURS = null;
 function fermer(sansRetour) { const s = $('sheet'); if (s.hidden) return; s.hidden = true; ENCOURS = null; s.querySelector('.sh-box').innerHTML = ''; if (!sansRetour && history.state && history.state.sheet) { POP_IGN++; history.back(); } }
 $('sheet').querySelector('.sh-bg').onclick = () => fermer();
