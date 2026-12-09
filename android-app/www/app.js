@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -161,7 +161,7 @@ function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (asyn
     ST.ok = Date.now(); ST.err = '';
   } catch (e) { ST.err = String(e && e.message || e); }
   ST.essai = Date.now(); LS.set('st', ST); purgerHier();
-  if (chg) recalculer(); rendre(true);
+  if (chg) { recalculer(); rendre(true); } else majEtatSync(); // rien de nouveau : l'écran n'est pas redessiné (synchronisation silencieuse)
 })().finally(() => { SYNC = null; if (ENCORE) { ENCORE = false; setTimeout(() => synchro(), 300); } }); return SYNC; }
 function planifier() { clearInterval(tSync); tSync = setInterval(() => { if (document.visibilityState === 'visible') synchro(); }, 45000); }
 $('main').addEventListener('scroll', () => { const m = $('main'); if (R.r === 'articles' && $('plusArt') && m.scrollTop + m.clientHeight > m.scrollHeight - 600) { Q.n += 100; rendre(true); } }, { passive: true });
