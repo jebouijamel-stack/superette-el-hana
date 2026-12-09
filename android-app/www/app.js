@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.1.9';
+const VERSION = '1.2.0';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,7 +58,7 @@ const cat = p => ex(p).cat || '';
 function codesOf(p) { return [...new Set([p.code, ...(p.codes || []), ...(ex(p).codes || [])].filter(Boolean))]; }
 function parCode(c) { const n = normCode(c); if (!n) return null; const o = IDX.find(o => o.c.includes(n)); return o ? o.p : null; }
 function conflit(codes, sauf) { for (const c of codes) { const n = normCode(c); if (!n) continue; const o = IDX.find(o => o.p !== sauf && (!sauf || idA(o.p) !== idA(sauf)) && o.c.includes(n)); if (o) return { c, o: o.p }; } return null; }
-function categories() { const s = new Map(); for (const p of L) { const c = cat(p); if (c) s.set(c, (s.get(c) || 0) + 1); } return [...s.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]); }
+function categories() { const s = new Map(); for (const p of L) { const c = cat(p); if (c) s.set(c, (s.get(c) || 0) + 1); } return [...s.keys()].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })); }
 function chercher(q, filtreCat, max) {
   const T = toks(q), n0 = normCode(q); let r = IDX;
   if (filtreCat) r = r.filter(o => cat(o.p) === filtreCat);
