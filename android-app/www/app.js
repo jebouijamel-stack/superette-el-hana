@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -355,9 +355,11 @@ function ecranTransfert(m) {
   <div class="row"><a class="btn grow" href="#transferts">Brouillon</a><button class="btn ok" style="flex:1.6" data-act="trval" ${t.l.length ? '' : 'disabled'}>${ic('check', 20, '#fff')}Valider la facture</button></div>
   <div class="empty" style="padding:0 8px;font-size:12.5px">Le brouillon est gardé automatiquement. Les prix d’achat sont figés quand vous validez. Le stock n’est pas modifié.</div>`;
   const q = $('tQ'), ac = $('tAc'), qt = $('tQte'); trDessSel();
-  q.addEventListener('input', () => { if (TRS.p && q.value !== TRS.p.nom) { TRS.p = null; trDessSel(); } const v = q.value.trim(); if (v.length < 2 || TRS.p) { ac.hidden = true; return; }
-    const r = chercher(v, '', 150); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produits${r.total > 150 ? ' — précisez le nom' : ''}</div>` : '') + r.res.map(p => `<button data-act="trsel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
-  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); if (!v) return;
+  let tT = 0; const sugT = v => {
+    const r = chercher(v, '', 150); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produits${r.total > 150 ? ' — précisez le nom' : ''}</div>` : '') + r.res.map(p => `<button data-act="trsel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); };
+  q.addEventListener('input', () => { if (TRS.p && q.value !== TRS.p.nom) { TRS.p = null; trDessSel(); } const v = q.value.trim(); clearTimeout(tT); if (v.length < 2 || TRS.p) { ac.hidden = true; return; }
+    if (/^\d+$/.test(v)) { tT = setTimeout(() => { if (q.value.trim() === v && document.activeElement === q) sugT(v); }, 350); return; } sugT(v); });
+  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); clearTimeout(tT); const v = q.value.trim(); if (!v) return;
     const p = parCode(v) || (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })(); if (p) trChoisir(p); else if (/^\d{4,}$/.test(v)) toast('Code-barres inconnu : ' + v); });
   qt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); trAjouter(); } });
   setTimeout(() => (TRS.p ? qt : q).focus(), 80);
@@ -641,9 +643,12 @@ function ecranSaisie(m) {
   <div class="list">${derniers.length ? derniers.map(l => { const p = ligneInvP(l); return `<div class="it"><span class="tx"><span class="n">${esc(p ? p.nom : l.nom)}</span></span><span class="px"><b>${String(l.quantite).replace('.', ',')}</b></span></div>`; }).join('') : '<div class="empty">Aucune saisie pour l’instant.</div>'}</div>`;
   const q = $('sQ'), ac = $('sAc'), qt = $('sQte');
   dessSel();
-  q.addEventListener('input', () => { if (SAI.p && q.value !== SAI.p.nom) { SAI.p = null; dessSel(); } const v = q.value.trim(); if (v.length < 2 || SAI.p) { ac.hidden = true; return; }
-    const r = chercher(v, '', 150); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produit${r.total > 1 ? 's' : ''}${r.total > 150 ? ' — précisez le nom' : ''}</div>` : '') + r.res.map(p => `<button data-act="saisel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); });
-  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); if (!v) return;
+  let tS = 0; const sugS = v => {
+    const r = chercher(v, '', 150); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produit${r.total > 1 ? 's' : ''}${r.total > 150 ? ' — précisez le nom' : ''}</div>` : '') + r.res.map(p => `<button data-act="saisel" data-id="${esc(idA(p))}">${vign(p)}<span class="tx"><span class="n">${surligner(p.nom, v)}</span><span class="d">${f3(p.prix)} achat</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); };
+  /* 1.2.3 : que des chiffres = scan en cours probable : suggestions différées, l'écran ne se fige pas pendant le scan */
+  q.addEventListener('input', () => { if (SAI.p && q.value !== SAI.p.nom) { SAI.p = null; dessSel(); } const v = q.value.trim(); clearTimeout(tS); if (v.length < 2 || SAI.p) { ac.hidden = true; return; }
+    if (/^\d+$/.test(v)) { tS = setTimeout(() => { if (q.value.trim() === v && document.activeElement === q) sugS(v); }, 350); return; } sugS(v); });
+  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); clearTimeout(tS); const v = q.value.trim(); if (!v) return;
     const p = parCode(v) || (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })();
     if (p) choisirSaisie(p); else if (/^\d{4,}$/.test(v)) inconnu(v); });
   qt.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault();
@@ -905,6 +910,7 @@ function scanDouchette(code) {
 const KB = { b: '', t: 0, t0: 0 };
 document.addEventListener('keydown', e => {
   if ((R.r !== 'inventaire' && R.r !== 'saisie' && !(R.r === 'transfert' && $('tQ'))) || !CFG) return;
+  { const a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/decimal|numeric/.test(a.getAttribute('inputmode') || '')))) { KB.b = ''; return; } } /* 1.2.3 : dans une case de recherche, la case reçoit le code entier (terminal H5 plus lent) */
   const now = performance.now();
   if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) { if (now - KB.t > 80) { KB.b = ''; KB.t0 = now; } KB.b += e.key; KB.t = now; return; }
   if (e.key === 'Enter' || e.key === 'Tab') {
