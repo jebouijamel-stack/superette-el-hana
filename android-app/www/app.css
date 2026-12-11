@@ -311,3 +311,5 @@ html[data-theme="dark"] .affm button,html[data-theme="dark"] .affo label,html[da
 .kp-f label.off{opacity:.55}.kp-f label i{font-style:normal;font-size:12px;color:var(--s);padding:10px 0}
 /* clavier du téléphone ouvert : on cache la barre du bas et le choix de mode pour voir le total et Valider */
 body.kpkb #nav{display:none}body.kpkb .qk-mode{display:none}
+.kp-def{margin:4px 0 2px;border:1.5px dashed var(--v);background:var(--w);color:var(--v);font-weight:800;font-size:13px;border-radius:10px;padding:8px 8px;font-family:inherit}
+.kp-f label.off{opacity:1}
