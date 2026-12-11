@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.2.3';
+const VERSION = '1.2.4';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -626,20 +626,22 @@ async function pdfAffiches() {
 }
 
 /* --- Exécuter l'inventaire : code-barres ou nom, quantité, Valider --- */
-let SAI = { p: null }, SAIL = null, SAIQ = false;
+let SAI = { p: null }, SAIL = null, SAIQ = false, SAIM = LS.get('invmode', 'q');
 /* 1.2.2 : inventaire rapide (modèle B) : scanner, puis toucher la quantité */
 function bip(ok = true) { try { const A = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(); o.frequency.value = ok ? 1250 : 380; g.gain.value = .12; o.connect(g); g.connect(A.destination); o.start(); o.stop(A.currentTime + (ok ? .09 : .25)); } catch (e) {} try { navigator.vibrate && navigator.vibrate(ok ? 50 : [80, 60, 80]); } catch (e) {} }
 function ecranSaisie(m) {
-  entete('Exécuter inventaire', 'Saisie produit par produit', 'accueil');
-  const derniers = INV.lignes.slice(0, 1);
+  entete('Exécuter inventaire', 'Inventaire rapide', 'accueil');
+  const derniers = INV.lignes.slice(0, 5);
   m.innerHTML = `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+   <div class="seg qk-mode"><button data-act="saimode" data-m="1" class="${SAIM === '1' ? 'on' : ''}">+1 par scan</button><button data-act="saimode" data-m="q" class="${SAIM !== '1' ? 'on' : ''}">Avec quantité</button></div>
    <div class="fld"><span>Code-barres ou nom du produit</span><div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="sQ" type="search" enterkeyhint="next" autocomplete="off" placeholder="Scanner ou taper…"></label><div class="ac-l" id="sAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scansai" aria-label="Scanner avec la caméra">${ic('cam')}</button></div></div>
+   <div id="sScan" class="qk-scan" ${SAI.code ? '' : 'hidden'}>▮▮▮ Scanné : <b>${esc(SAI.code || '')}</b></div>
    <div id="sSel"></div>
    <div id="sQk"></div>
    <div id="sAut" ${SAIQ ? '' : 'hidden'} style="display:flex;flex-direction:column;gap:12px"><label class="fld gros"><span>Autre quantité</span><span class="in"><input id="sQte" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0"></span></label>
    <button class="btn ok w" style="height:58px;font-size:18px" data-act="saival">${ic('check', 22, '#fff')}Valider</button></div></div>
   ${(() => { const nb = INV.lignes.length, pc = INV.lignes.reduce((a, l) => a + (+l.quantite || 0), 0); return `<div class="qk-tot"><span>Articles : <b>${nb}</b></span>${SAIL ? '<button class="qk-ann" data-act="saiann">↶ Annuler</button>' : ''}<span>Pièces : <b>${String(r3(pc)).replace('.', ',')}</b></span></div>`; })()}
-  <div class="row" style="justify-content:space-between;margin-top:4px"><span class="lbl">Dernière saisie</span><a href="#inventaire" style="font-size:13px;font-weight:700">Voir le tableau (${INV.lignes.length})</a></div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><span class="lbl">Derniers comptés</span><a href="#inventaire" style="font-size:13px;font-weight:700">Voir le tableau (${INV.lignes.length})</a></div>
   <div class="list">${derniers.length ? derniers.map(l => { const p = ligneInvP(l); return `<div class="it"><span class="tx"><span class="n">${esc(p ? p.nom : l.nom)}</span></span><span class="px"><b>${String(l.quantite).replace('.', ',')}</b></span></div>`; }).join('') : '<div class="empty">Aucune saisie pour l’instant.</div>'}</div>`;
   const q = $('sQ'), ac = $('sAc'), qt = $('sQte');
   dessSel();
@@ -650,25 +652,25 @@ function ecranSaisie(m) {
     if (/^\d+$/.test(v)) { tS = setTimeout(() => { if (q.value.trim() === v && document.activeElement === q) sugS(v); }, 350); return; } sugS(v); });
   q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); clearTimeout(tS); const v = q.value.trim(); if (!v) return;
     const p = parCode(v) || (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })();
-    if (p) choisirSaisie(p); else if (/^\d{4,}$/.test(v)) inconnu(v); });
+    if (p) choisirSaisie(p, /^\d{6,}$/.test(v) ? v : ''); else if (/^\d{4,}$/.test(v)) inconnu(v); });
   qt.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault();
-    const v = qt.value.trim(); if (/^\d{7,}$/.test(v)) { qt.value = ''; const p = parCode(v); if (p) choisirSaisie(p); else { bip(false); inconnu(v); } return; } /* code-barres scanné dans la case quantité */
+    const v = qt.value.trim(); if (/^\d{7,}$/.test(v)) { qt.value = ''; const p = parCode(v); if (p) choisirSaisie(p, v); else { bip(false); inconnu(v); } return; } /* code-barres scanné dans la case quantité */
     validerSaisie(); });
   setTimeout(() => (SAI.p && SAIQ ? qt : q).focus(), 80);
 }
 function dessQk() { const el = $('sQk'); if (!el) return; const p = SAI.p; if (!p) { el.innerHTML = ''; return; }
-  const ct = Number(p.carton) || 0, nb = [1, 2, 3, 4, 5, 6, 10, 12];
-  el.innerHTML = `<div class="qk">${nb.map(n => `<button data-act="saiq" data-n="${n}">${n}</button>`).join('')}${ct > 1 ? `<button class="c" data-act="saiq" data-n="${ct}">📦 1 carton (${ct})</button>` : ''}<button class="a${ct > 1 ? '' : ' w'}" data-act="saiaut">Autre…</button></div>`; }
+  if (SAIM === '1') { el.innerHTML = ''; return; } const ct = Number(p.carton) || 0, nb = [1, 2, 3, 4, 5, 6, 10, 12];
+  el.innerHTML = `<div class="qk">${nb.map(n => `<button data-act="saiq" data-n="${n}">${n}</button>`).join('')}${ct > 1 ? `<button class="c" data-act="saiq" data-n="${ct}">📦 1 carton (${ct})</button>` : `<button class="c off" disabled>📦 Carton non défini</button>`}<button class="a" data-act="saiaut">Autre…</button></div>`; }
 function dessSel() { dessQk(); const el = $('sSel'); if (!el) return; const p = SAI.p;
-  el.innerHTML = p ? `<div class="sel">${vign(p)}<span class="tx"><span class="n">${esc(p.nom)}</span><span class="d">Prix d’achat : <b>${f3(p.prix)}</b>${(() => { const l = INV.lignes.find(l => ligneInvP(l) === p); return l ? ' · déjà compté : <b>' + String(l.quantite).replace('.', ',') + '</b>' : ''; })()}</span></span></div>` : ''; vignettes(el); }
-function choisirSaisie(p) { SAI.p = p; SAIQ = false; bip(); const q = $('sQ'), ac = $('sAc'); if (q) q.value = ''; if (ac) { ac.hidden = true; ac.innerHTML = ''; } const au = $('sAut'); if (au) au.hidden = true; dessSel(); if (q) q.focus(); }
+  el.innerHTML = p ? `<div class="sel">${vign(p)}<span class="tx"><span class="n">${esc(p.nom)}</span><span class="d">${Number(p.carton) > 1 ? 'Carton de ' + Number(p.carton) + ' · ' : 'Achat ' + f3(p.prix) + ' · '}déjà compté : <b>${(() => { const l = INV.lignes.find(l => ligneInvP(l) === p); return l ? String(l.quantite).replace('.', ',') : '0'; })()}</b></span></span></div>` : ''; vignettes(el); }
+function choisirSaisie(p, code) { SAI.p = p; SAI.code = code || ''; SAIQ = false; if (SAIM === '1') { validerSaisie(1); return; } bip(); const sc = $('sScan'); if (sc) { sc.hidden = !SAI.code; sc.innerHTML = '▮▮▮ Scanné : <b>' + esc(SAI.code) + '</b>'; } const q = $('sQ'), ac = $('sAc'); if (q) q.value = ''; if (ac) { ac.hidden = true; ac.innerHTML = ''; } const au = $('sAut'); if (au) au.hidden = true; dessSel(); if (q) q.focus(); }
 function inconnu(c) { confirmer('Code-barres inconnu', `Aucun produit n’a le code <b>${esc(c)}</b>. Voulez-vous créer ce produit ?`, 'Créer le produit', () => aller('ajout/code:' + encodeURIComponent(c))); }
 function validerSaisie(nRapide) {
   const p = SAI.p, qt = $('sQte'); if (!p) { toast('Choisissez d’abord un produit'); const q = $('sQ'); if (q) q.focus(); return; }
   const n = nRapide > 0 ? nRapide : num(qt.value); if (!(n > 0) || n > 99999) { bip(false); toast('Quantité invalide'); qt.focus(); return; }
   const l = INV.lignes.find(l => ligneInvP(l) === p); SAIL = { p, n, nouv: !l }; if (l) l.quantite = r3(l.quantite + n); else INV.lignes.unshift({ code: p.code || '', nom: p.nom, quantite: r3(n) });
   if (l) { INV.lignes.splice(INV.lignes.indexOf(l), 1); INV.lignes.unshift(l); }
-  LS.set('inv', INV); bip(); toast(p.nom + ' : ' + String(l ? l.quantite : n).replace('.', ',') + ' ✓'); SAI = { p: null }; SAIQ = false; rendre();
+  LS.set('inv', INV); bip(); toast(p.nom + ' : ' + String(l ? l.quantite : n).replace('.', ',') + ' ✓'); SAI = { p: null, code: SAIM === '1' ? SAI.code : '' }; SAIQ = false; rendre();
 }
 
 /* --- Articles + Recherche --- */
@@ -899,7 +901,7 @@ async function boucleCamera() {
   ajouterInv(p, () => { if (CONTINU && R.r === 'inventaire') setTimeout(boucleCamera, 350); });
 }
 function scanDouchette(code) {
-  if (R.r === 'saisie') { const p = parCode(code); if (p) choisirSaisie(p); else inconnu(code); return; }
+  if (R.r === 'saisie') { const p = parCode(code); if (p) choisirSaisie(p, code); else inconnu(code); return; }
   if (R.r === 'transfert') { const p = parCode(code); if (p) trChoisir(p); else toast('Code-barres inconnu : ' + code); return; }
   if (ENCOURS) ENCOURS.ok();                 // valide l'article précédent avec la quantité tapée
   const p = parCode(code);
@@ -1041,7 +1043,8 @@ document.addEventListener('click', e => {
     scanfiche: () => scanPour(Q.cible === 'prix' && R.r === 'recherche' ? 'prix' : Q.cible === 'inventaire' && R.r === 'recherche' ? 'inv' : 'fiche'),
     scanprix: () => scanPour('prix'),
     scaninv: () => { CONTINU = true; boucleCamera(); },
-    scansai: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (p) choisirSaisie(p); else inconnu(c); },
+    scansai: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (p) choisirSaisie(p, c); else inconnu(c); },
+    saimode: () => { SAIM = t.dataset.m === '1' ? '1' : 'q'; LS.set('invmode', SAIM); SAI = { p: null }; rendre(); toast(SAIM === '1' ? 'Chaque scan ajoute 1' : 'Scannez puis touchez la quantité'); },
     saisel: () => { const p = trouverId(t.dataset.id); if (p) choisirSaisie(p); },
     saival: () => validerSaisie(),
     saiq: () => validerSaisie(num(t.dataset.n)),
