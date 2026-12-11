@@ -257,3 +257,14 @@ html[data-theme="dark"] .affm button,html[data-theme="dark"] .affo label,html[da
 /* barre du bas de l'aperçu : toujours au-dessus des étiquettes, fond plein */
 .affbar{z-index:20;background:var(--g);bottom:-20px;padding:10px 16px 26px;margin:0 -16px -20px;box-shadow:0 -8px 14px -10px rgba(0,0,0,.25)}
 .apf{isolation:isolate}
+
+/* 1.2.2 : inventaire rapide */
+.qk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qk button{height:58px;border-radius:14px;border:2px solid var(--v);background:var(--w);color:var(--v);font-size:24px;font-weight:900;font-family:inherit}
+.qk button:active{background:var(--vp)}
+.qk button.c{grid-column:span 2;background:var(--v);color:#fff;font-size:17px;font-weight:800}
+.qk button.a{grid-column:span 2;font-size:18px;font-weight:800}.qk button.a.w{grid-column:span 4}
+.qk-tot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--w);border:1px solid var(--b);font-size:14px;color:var(--s)}
+.qk-tot b{color:var(--t)}
+.qk-ann{border:0;background:#fff5f5;color:#c92a2a;font-weight:800;font-size:13px;padding:8px 10px;border-radius:10px;font-family:inherit}
+#sAut[hidden]{display:none!important}

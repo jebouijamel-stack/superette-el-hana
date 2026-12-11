@@ -9,6 +9,7 @@ if (!/signingConfig signingConfigs\.release/.test(g)) throw new Error('signature
 fs.writeFileSync(path.join(A, 'build.gradle'), g);
 const man = path.join(A, 'src', 'main', 'AndroidManifest.xml'); let m = fs.readFileSync(man, 'utf8');
 if (!/android\.permission\.CAMERA/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
+if (!/android\.permission\.VIBRATE/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
 if (!/mlkit\.vision\.DEPENDENCIES/.test(m)) m = m.replace(/<\/application>/, '        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />\n    </application>');
 fs.writeFileSync(man, m);
 const R = path.join(A, 'src', 'main', 'res'), S = path.join(__dirname, 'res');
