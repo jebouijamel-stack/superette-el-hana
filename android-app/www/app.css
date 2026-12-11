@@ -282,3 +282,32 @@ html[data-theme="dark"] .affm button,html[data-theme="dark"] .affo label,html[da
 .qk-scan b{font-weight:900;letter-spacing:.5px}
 .qk-scan[hidden]{display:none}
 .qk button.c.off{background:#f1f3f5;border-color:#dee2e6;color:#868e96;font-size:14px}
+/* 1.2.5 : pavé Cartons + Pièces */
+.kp{display:flex;flex-direction:column;gap:10px}
+.kp-f{display:flex;align-items:stretch;gap:8px}
+.kp-f button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid var(--b);background:var(--w);font-family:inherit;color:var(--t)}
+.kp-f button small{font-size:13px;font-weight:700;color:var(--s)}
+.kp-f button b{font-size:30px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.kp-f button i{font-style:normal;font-size:11px;color:var(--s)}
+.kp-f button.on{border-color:var(--v);background:var(--vp);box-shadow:0 0 0 3px rgba(232,89,12,.15)}
+.kp-f button.on b,.kp-f button.on small{color:var(--v)}
+.kp-f button:disabled{opacity:.55}
+.kp-plus{align-self:center;font-size:24px;font-weight:900;color:var(--s)}
+.kp-t{text-align:center;font-size:16px;color:var(--t)}.kp-t b{color:var(--v);font-size:19px}.kp-t span{color:var(--s);font-size:14px}.kp-t span b{font-size:15px}
+.kp-k{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.kp-k button{height:52px;border-radius:14px;border:1px solid var(--b);background:var(--w);font-size:26px;font-weight:800;color:var(--t);font-family:inherit;box-shadow:0 2px 0 var(--b)}
+.kp-k button:active{background:var(--vp);transform:translateY(1px)}
+.kp-k button.g{background:#f3ece5;color:var(--s);font-size:22px}
+.kp-ok{height:58px;font-size:19px}.kp-ok:disabled{opacity:.5;box-shadow:none}
+@media (max-height:780px){.kp{gap:8px}.kp-f button{padding:5px 6px}.kp-f button b{font-size:26px}.kp-k button{height:48px;font-size:24px}.kp-ok{height:52px}#sQ~*{}}
+@media (max-height:780px){.card.kpon{gap:8px!important;padding:10px!important}.card.kpon .fld>span{display:none}.card.kpon .qk-mode button{height:32px;font-size:14px}}
+/* 1.2.5 : cases Cartons / Pièces avec le clavier du téléphone */
+.kp-f label{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:14px;border:2px solid var(--b);background:var(--w)}
+.kp-f label:focus-within{border-color:var(--v);background:var(--vp);box-shadow:0 0 0 3px rgba(232,89,12,.15)}
+.kp-f label small{font-size:13px;font-weight:700;color:var(--s)}
+.kp-f label:focus-within small{color:var(--v)}
+.kp-f input{width:100%;border:0;outline:0;background:none;text-align:center;font-size:30px;font-weight:900;color:var(--t);font-family:inherit;padding:0;font-variant-numeric:tabular-nums}
+.kp-f label:focus-within input{color:var(--v)}
+.kp-f label.off{opacity:.55}.kp-f label i{font-style:normal;font-size:12px;color:var(--s);padding:10px 0}
+/* clavier du téléphone ouvert : on cache la barre du bas et le choix de mode pour voir le total et Valider */
+body.kpkb #nav{display:none}body.kpkb .qk-mode{display:none}

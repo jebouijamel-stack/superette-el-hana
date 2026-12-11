@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.2.4';
+const VERSION = '1.2.5';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -629,13 +629,12 @@ async function pdfAffiches() {
 let SAI = { p: null }, SAIL = null, SAIQ = false, SAIM = LS.get('invmode', 'q');
 /* 1.2.2 : inventaire rapide (modèle B) : scanner, puis toucher la quantité */
 function bip(ok = true) { try { const A = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(); o.frequency.value = ok ? 1250 : 380; g.gain.value = .12; o.connect(g); g.connect(A.destination); o.start(); o.stop(A.currentTime + (ok ? .09 : .25)); } catch (e) {} try { navigator.vibrate && navigator.vibrate(ok ? 50 : [80, 60, 80]); } catch (e) {} }
-function ecranSaisie(m) {
+function ecranSaisie(m) { document.body.classList.remove('kpkb');
   entete('Exécuter inventaire', 'Inventaire rapide', 'accueil');
   const derniers = INV.lignes.slice(0, 5);
   m.innerHTML = `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
    <div class="seg qk-mode"><button data-act="saimode" data-m="1" class="${SAIM === '1' ? 'on' : ''}">+1 par scan</button><button data-act="saimode" data-m="q" class="${SAIM !== '1' ? 'on' : ''}">Avec quantité</button></div>
    <div class="fld"><span>Code-barres ou nom du produit</span><div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="sQ" type="search" enterkeyhint="next" autocomplete="off" placeholder="Scanner ou taper…"></label><div class="ac-l" id="sAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scansai" aria-label="Scanner avec la caméra">${ic('cam')}</button></div></div>
-   <div id="sScan" class="qk-scan" ${SAI.code ? '' : 'hidden'}>▮▮▮ Scanné : <b>${esc(SAI.code || '')}</b></div>
    <div id="sSel"></div>
    <div id="sQk"></div>
    <div id="sAut" ${SAIQ ? '' : 'hidden'} style="display:flex;flex-direction:column;gap:12px"><label class="fld gros"><span>Autre quantité</span><span class="in"><input id="sQte" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0"></span></label>
@@ -656,14 +655,29 @@ function ecranSaisie(m) {
   qt.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault();
     const v = qt.value.trim(); if (/^\d{7,}$/.test(v)) { qt.value = ''; const p = parCode(v); if (p) choisirSaisie(p, v); else { bip(false); inconnu(v); } return; } /* code-barres scanné dans la case quantité */
     validerSaisie(); });
-  setTimeout(() => (SAI.p && SAIQ ? qt : q).focus(), 80);
+  setTimeout(() => { const ku = $('kU'); (SAI.p && SAIQ ? qt : SAI.p && ku ? ku : q).focus(); }, 80);
 }
-function dessQk() { const el = $('sQk'); if (!el) return; const p = SAI.p; if (!p) { el.innerHTML = ''; return; }
-  if (SAIM === '1') { el.innerHTML = ''; return; } const ct = Number(p.carton) || 0, nb = [1, 2, 3, 4, 5, 6, 10, 12];
-  el.innerHTML = `<div class="qk">${nb.map(n => `<button data-act="saiq" data-n="${n}">${n}</button>`).join('')}${ct > 1 ? `<button class="c" data-act="saiq" data-n="${ct}">📦 1 carton (${ct})</button>` : `<button class="c off" disabled>📦 Carton non défini</button>`}<button class="a" data-act="saiaut">Autre…</button></div>`; }
+/* 1.2.5 : après le scan, un pavé s'ouvre : cartons + pièces, cumulés en quantité totale */
+const kpCt = () => (SAI.p && Number(SAI.p.carton) > 1 ? Number(SAI.p.carton) : 0);
+const kpTot = () => r3((Number(SAI.c) || 0) * kpCt() + (Number(SAI.u) || 0));
+function dessQk() { const el = $('sQk'); if (!el) return; const p = SAI.p; { const cd = el.closest('.card'); if (cd) cd.classList.toggle('kpon', !!(p && SAIM !== '1')); } if (!p || SAIM === '1') { el.innerHTML = ''; return; }
+  const ct = kpCt(), f = SAI.f || 'u', d = l => { const x = INV.lignes.find(l => ligneInvP(l) === p); return x ? +x.quantite : 0; }, deja = d(), tot = kpTot(), aff = v => String(v || '0').replace('.', ',');
+  el.innerHTML = `<div class="kp">
+   <div class="kp-f"><label class="${ct ? '' : 'off'}"><small>📦 Cartons${ct ? ' × ' + ct : ''}</small>${ct ? `<input id="kC" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(SAI.c || '')}">` : '<i>carton non défini</i>'}</label><span class="kp-plus">+</span><label><small>Pièces</small><input id="kU" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(SAI.u || '')}"></label></div>
+   <div class="kp-t" id="kT"></div>
+   <button class="btn ok w kp-ok" id="kOk" data-act="kpok">${ic('check', 22, '#fff')}<span>Valider</span></button></div>`;
+  const maj = () => { const tt = kpTot(), dj = d(); $('kT').innerHTML = `Total : <b>${aff(tt)}</b> pièce${tt > 1 ? 's' : ''}${dj ? ` <span>· déjà compté ${aff(dj)} → <b>${aff(r3(dj + tt))}</b></span>` : ''}`; $('kOk').disabled = !(tt > 0); $('kOk').querySelector('span').textContent = 'Valider' + (tt > 0 ? ' ' + aff(tt) : ''); };
+  [['kC', 'c'], ['kU', 'u']].forEach(([id, f]) => { const x = $(id); if (!x) return;
+    x.addEventListener('focus', () => document.body.classList.add('kpkb')); x.addEventListener('blur', () => setTimeout(() => { if (!document.activeElement || !/^k[CU]$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 50));
+    x.addEventListener('input', () => { const v = x.value.replace(/[^\d]/g, ''); if (v.length > 6) return; /* 7 chiffres ou plus : c'est un code-barres qui arrive */ SAI[f] = v.slice(0, 5); maj(); });
+    x.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = x.value.trim();
+      if (/^\d{7,}$/.test(v)) { x.value = SAI[f] || ''; const p2 = parCode(v); if (p2) choisirSaisie(p2, v); else { bip(false); inconnu(v); } return; }
+      if (kpTot() > 0) validerSaisie(kpTot()); }); });
+  maj(); }
 function dessSel() { dessQk(); const el = $('sSel'); if (!el) return; const p = SAI.p;
   el.innerHTML = p ? `<div class="sel">${vign(p)}<span class="tx"><span class="n">${esc(p.nom)}</span><span class="d">${Number(p.carton) > 1 ? 'Carton de ' + Number(p.carton) + ' · ' : 'Achat ' + f3(p.prix) + ' · '}déjà compté : <b>${(() => { const l = INV.lignes.find(l => ligneInvP(l) === p); return l ? String(l.quantite).replace('.', ',') : '0'; })()}</b></span></span></div>` : ''; vignettes(el); }
-function choisirSaisie(p, code) { SAI.p = p; SAI.code = code || ''; SAIQ = false; if (SAIM === '1') { validerSaisie(1); return; } bip(); const sc = $('sScan'); if (sc) { sc.hidden = !SAI.code; sc.innerHTML = '▮▮▮ Scanné : <b>' + esc(SAI.code) + '</b>'; } const q = $('sQ'), ac = $('sAc'); if (q) q.value = ''; if (ac) { ac.hidden = true; ac.innerHTML = ''; } const au = $('sAut'); if (au) au.hidden = true; dessSel(); if (q) q.focus(); }
+function choisirSaisie(p, code) { if (SAI.p && SAIM !== '1' && kpTot() > 0) validerSaisie(kpTot()); /* nouveau scan : la quantité tapée pour l'article précédent est enregistrée */
+  SAI.p = p; SAI.code = code || ''; SAI.c = ''; SAI.u = ''; SAI.f = 'u'; SAIQ = false; if (SAIM === '1') { validerSaisie(1); return; } bip(); const q = $('sQ'), ac = $('sAc'); if (q) q.value = ''; if (ac) { ac.hidden = true; ac.innerHTML = ''; } const au = $('sAut'); if (au) au.hidden = true; dessSel(); const ku = $('kU'); if (ku && SAIM !== '1') { ku.focus(); try { ku.click(); } catch (e) {} } else if (q) q.focus(); }
 function inconnu(c) { confirmer('Code-barres inconnu', `Aucun produit n’a le code <b>${esc(c)}</b>. Voulez-vous créer ce produit ?`, 'Créer le produit', () => aller('ajout/code:' + encodeURIComponent(c))); }
 function validerSaisie(nRapide) {
   const p = SAI.p, qt = $('sQte'); if (!p) { toast('Choisissez d’abord un produit'); const q = $('sQ'); if (q) q.focus(); return; }
@@ -1048,6 +1062,11 @@ document.addEventListener('click', e => {
     saisel: () => { const p = trouverId(t.dataset.id); if (p) choisirSaisie(p); },
     saival: () => validerSaisie(),
     saiq: () => validerSaisie(num(t.dataset.n)),
+    kpf: () => { SAI.f = t.dataset.f === 'c' && kpCt() ? 'c' : 'u'; dessQk(); },
+    kpk: () => { const k = t.dataset.k, f = SAI.f === 'c' ? 'c' : 'u'; let v = String(SAI[f] || '');
+      if (k === 'C') v = ''; else if (k === '⌫') v = v.slice(0, -1); else if (v.length < 5) v = (v === '0' ? '' : v) + k;
+      SAI[f] = v; dessQk(); },
+    kpok: () => { const n = kpTot(); if (n > 0) validerSaisie(n); },
     saiaut: () => { SAIQ = true; const au = $('sAut'); if (au) au.hidden = false; const qt = $('sQte'); if (qt) { qt.value = ''; qt.focus(); } },
     saiann: () => { const s = SAIL; if (!s) return; const l = INV.lignes.find(l => ligneInvP(l) === s.p); if (l) { l.quantite = r3(l.quantite - s.n); if (l.quantite <= 0 || s.nouv) { if (l.quantite <= 0) INV.lignes.splice(INV.lignes.indexOf(l), 1); } LS.set('inv', INV); toast('Annulé : ' + s.p.nom + ' −' + String(s.n).replace('.', ',')); } SAIL = null; rendre(); },
     trnew: trNouveau,
