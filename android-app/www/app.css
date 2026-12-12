@@ -334,3 +334,12 @@ body.kpkb #nav{display:none}body.kpkb .qk-mode{display:none}
 @media (max-height:780px){.ver-ph{min-height:0;gap:6px;padding:10px}.ver-n{font-size:18px}.ver-b b{font-size:26px}.ver-bt .btn{height:50px}}
 .ver-bt .ver-mod{background:#2b2b2b;color:#fff;border-color:#2b2b2b;display:flex;align-items:center;justify-content:center;gap:8px}
 .ver-b.v.off{background:var(--vp);border-color:var(--vp)}.ver-b.v.off b,.ver-b.v.off small{color:#e3a77f}
+/* 1.2.9 : prix modifiables dans le vérificateur */
+label.ver-b{cursor:text;display:block}
+.ver-b input{width:100%;border:0;outline:0;background:none;text-align:center;font-size:30px;font-weight:900;color:var(--t);font-family:inherit;padding:0;font-variant-numeric:tabular-nums}
+.ver-b.v input{color:#fff}.ver-b.v input::placeholder{color:#ffd2b5}
+.ver-b.ed{box-shadow:0 0 0 3px rgba(232,89,12,.35);border-color:var(--v)}
+.ver-b.v.ed{box-shadow:0 0 0 3px rgba(31,41,51,.35)}
+.ver-bt .ver-mod.chg{background:var(--v);border-color:var(--v)}
+@media (max-height:780px){.ver-b input{font-size:26px}}
+body.kpkb .ver-ph{min-height:0}
