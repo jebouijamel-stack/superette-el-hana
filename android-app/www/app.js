@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.2.7';
+const VERSION = '1.2.8';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,7 +188,7 @@ function feuille(html, init) { $('toast').classList.remove('on'); const s = $('s
 let POP_IGN = 0, ENCOURS = null;
 function fermer(sansRetour) { const s = $('sheet'); if (s.hidden) return; s.hidden = true; ENCOURS = null; s.querySelector('.sh-box').innerHTML = ''; if (!sansRetour && history.state && history.state.sheet) { POP_IGN++; history.back(); } }
 $('sheet').querySelector('.sh-bg').onclick = () => fermer();
-function confirmer(titre, texte, oui, ok, dang) { feuille(`<h3>${esc(titre)}</h3>${texte ? `<p>${texte}</p>` : ''}<div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn grow ${dang ? 'dan' : 'ok'}" data-y>${esc(oui)}</button></div>`, b => { b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = () => { fermer(); ok(); }; }); }
+function confirmer(titre, texte, oui, ok, dang) { feuille(`<h3>${esc(titre)}</h3>${texte ? `<p>${texte}</p>` : ''}<div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn grow ${dang ? 'dan' : 'ok'}" data-y>${esc(oui)}</button></div>`, b => { b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = () => { /* 1.2.8 : attendre la fin du retour arrière avant d'aller ailleurs (sinon « Créer le produit » revenait en arrière) */ if (history.state && history.state.sheet) { addEventListener('popstate', () => setTimeout(ok, 0), { once: true }); fermer(); } else { fermer(); ok(); } }; }); }
 
 let R = { r: 'accueil', a: '' }, Q = { q: '', cat: '', cible: 'fiche', n: 60 }, BROUILLON = null, PRIX = null;
 function route() { const h = (location.hash || '#accueil').slice(1); const [r, ...a] = h.split('/'); R = { r: r || 'accueil', a: decodeURIComponent(a.join('/')) }; }
@@ -208,7 +208,7 @@ function rendre(doux) {
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
   if (!CFG) { ecranLiaison(m); return; }
-  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu }[R.r] || ecranAccueil;
+  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu, verif: ecranVerif }[R.r] || ecranAccueil;
   E(m); vignettes(m); if (doux) m.scrollTop = top;
 }
 function majEtatSync() { const e = document.querySelector('[data-etat]'); if (e) e.outerHTML = carteEtat(); }
@@ -658,6 +658,26 @@ function ecranSaisie(m) { document.body.classList.remove('kpkb');
     validerSaisie(); });
   setTimeout(() => { const ku = SAI.f === 'c' && $('kC') ? $('kC') : $('kU'); (SAI.p && SAIQ ? qt : SAI.p && ku ? ku : q).focus(); }, 80);
 }
+/* 1.2.8 : Vérificateur de prix */
+let VER = { id: null };
+function ecranVerif(m) {
+  entete('Vérificateur de prix', 'Scanner ou chercher un article', 'accueil');
+  const p = VER.id ? trouverId(VER.id) : null, f = v => v > 0 ? f3(v) : '—', vt = p ? pv(p) : 0;
+  m.innerHTML = `<div class="ac ver-s"><div class="row" style="align-items:flex-start"><div class="ac grow"><label class="search">${ic('search', 20)}<input id="vQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom ou code-barres…" value="${p ? esc(VER.q || '') : ''}"></label><div class="ac-l" id="vAc" hidden></div></div><button class="mini b" style="width:50px;height:50px;border-radius:14px" data-act="scanverif" aria-label="Scanner avec la caméra">${ic('cam')}</button></div></div>
+   ${p ? `<div class="ver-ph"><div class="ver-img"${p.pid ? ` data-ph="${esc(p.pid)}"` : ''}><span>${initiales(p.nom)}</span></div><div class="ver-n">${esc(p.nom)}</div></div>`
+       : `<div class="ver-ph ver-vide"><div class="ver-ic">▮▮▮</div><div>Scannez un article<br>ou tapez son nom</div></div>`}
+   <div class="ver-px"><div class="ver-b"><small>Prix d’achat</small><b>${p ? f(+p.prix) : '—'}</b></div><div class="ver-b v${p ? '' : ' off'}"><small>Prix de vente</small><b>${p ? f(vt) : '—'}</b></div></div>
+   <div class="ver-bt"><button class="btn" data-act="verclr" ${p ? '' : 'disabled'}>✕ Vider</button><button class="btn ver-mod" data-act="vermod" ${p ? '' : 'disabled'}>${ic('edit', 20, '#fff')}Modifier</button></div>`;
+  const q = $('vQ'), ac = $('vAc');
+  let tV = 0; const sug = v => { const r = chercher(v, '', 100); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produit${r.total > 1 ? 's' : ''}</div>` : '') + r.res.map(x => `<button data-act="versel" data-id="${esc(idA(x))}">${vign(x)}<span class="tx"><span class="n">${surligner(x.nom, v)}</span><span class="d">${pv(x) > 0 ? f3(pv(x)) + ' vente' : f3(x.prix) + ' achat'}</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); };
+  q.addEventListener('focus', () => q.select());
+  q.addEventListener('input', () => { const v = q.value.trim(); clearTimeout(tV); if (v.length < 2) { ac.hidden = true; return; } if (/^\d+$/.test(v)) { tV = setTimeout(() => { if (q.value.trim() === v && document.activeElement === q) sug(v); }, 350); return; } sug(v); });
+  q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); clearTimeout(tV); const v = q.value.trim(); if (!v) return; verifCode(v); });
+  if (!p) setTimeout(() => { if (R.r === 'verif' && document.activeElement !== q) q.focus(); }, 80);
+}
+function verifMontrer(p, q) { VER = { id: idA(p), q: q || p.nom }; bip(); const a = document.activeElement; if (a && a.blur) a.blur(); rendre(); }
+function verifCode(v) { const p = parCode(v) || (/^\d{4,}$/.test(v) ? null : (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })());
+  if (p) { verifMontrer(p, v); return; } if (/^\d{4,}$/.test(v)) { bip(false); inconnu(v); return; } const ac = $('vAc'); if (ac) ac.hidden = false; }
 /* 1.2.5 : après le scan, un pavé s'ouvre : cartons + pièces, cumulés en quantité totale */
 const kpCt = () => (SAI.p && Number(SAI.p.carton) > 1 ? Number(SAI.p.carton) : 0);
 const kpTot = () => r3((Number(SAI.c) || 0) * kpCt() + (Number(SAI.u) || 0));
@@ -920,6 +940,7 @@ function scanOuvrir(code) { /* 1.2.6 : un scan sur l'accueil, la liste ou la rec
   const p = parCode(code); if (!p) { confirmer('Code-barres inconnu', `Aucun article n’a le code <b>${esc(code)}</b>. Voulez-vous créer ce produit ?`, 'Créer le produit', () => aller('ajout/code:' + encodeURIComponent(code))); return true; }
   if (R.r === 'recherche' && Q.cible === 'prix') aller('prix/' + encodeURIComponent(idA(p))); else if (R.r === 'recherche' && Q.cible === 'inventaire') ajouterInv(p); else aller('fiche/' + encodeURIComponent(idA(p))); return true; }
 function scanDouchette(code) {
+  if (R.r === 'verif') { verifCode(code); return; }
   if (['accueil', 'articles', 'prix', 'recherche'].includes(R.r)) { scanOuvrir(code); return; }
   if (R.r === 'saisie') { const p = parCode(code); if (p) choisirSaisie(p, code); else inconnu(code); return; }
   if (R.r === 'transfert') { const p = parCode(code); if (p) trChoisir(p); else toast('Code-barres inconnu : ' + code); return; }
@@ -931,7 +952,7 @@ function scanDouchette(code) {
 /* douchette (lecteur Bluetooth / USB) : les chiffres arrivent très vite puis « Entrée » */
 const KB = { b: '', t: 0, t0: 0 };
 document.addEventListener('keydown', e => {
-  if ((R.r !== 'inventaire' && R.r !== 'saisie' && !(R.r === 'transfert' && $('tQ')) && !['accueil', 'articles', 'prix', 'recherche'].includes(R.r)) || !CFG) return;
+  if ((R.r !== 'inventaire' && R.r !== 'saisie' && !(R.r === 'transfert' && $('tQ')) && !['accueil', 'articles', 'prix', 'recherche', 'verif'].includes(R.r)) || !CFG) return;
   { const a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/decimal|numeric/.test(a.getAttribute('inputmode') || '')))) { KB.b = ''; return; } } /* 1.2.3 : dans une case de recherche, la case reçoit le code entier (terminal H5 plus lent) */
   const now = performance.now();
   if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) { if (now - KB.t > 80) { KB.b = ''; KB.t0 = now; } KB.b += e.key; KB.t = now; return; }
@@ -1075,6 +1096,10 @@ document.addEventListener('click', e => {
     kpk: () => { const k = t.dataset.k, f = SAI.f === 'c' ? 'c' : 'u'; let v = String(SAI[f] || '');
       if (k === 'C') v = ''; else if (k === '⌫') v = v.slice(0, -1); else if (v.length < 5) v = (v === '0' ? '' : v) + k;
       SAI[f] = v; dessQk(); },
+    versel: () => { const p = trouverId(t.dataset.id); if (p) verifMontrer(p, p.nom); },
+    verclr: () => { VER = { id: null }; rendre(); },
+    vermod: () => { if (VER.id) aller('fiche/' + encodeURIComponent(VER.id)); },
+    scanverif: async () => { const c = await scanner(); if (c) verifCode(c); },
     kpok: () => { const n = kpTot(); if (n > 0) validerSaisie(n); },
     kpdef: () => { const p = SAI.p; if (!p) return; /* 1.2.6 : définir le nombre de pièces par carton depuis l'inventaire (envoyé au PC) */
       feuille(`<h3>Carton de « ${esc(p.nom)} »</h3><p>Combien de pièces dans un carton ?</p><label class="fld gros"><span class="in"><input id="kDef" class="nb" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Ex. : 24"></span></label><div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Enregistrer</button></div>`, b => {
