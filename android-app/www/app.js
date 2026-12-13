@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,8 +62,11 @@ function categories() { const s = new Map(); for (const p of L) { const c = cat(
 function chercher(q, filtreCat, max) {
   const T = toks(q), n0 = normCode(q); let r = IDX;
   if (filtreCat) r = r.filter(o => cat(o.p) === filtreCat);
-  if (T.length) r = r.filter(o => T.every(t => o.n.includes(t)) || (n0.length >= 4 && o.c.some(c => c.includes(n0))));
-  const sc = o => { if (!T.length) return 0; let s = 0; if (o.n.startsWith(T[0])) s -= 3; for (const t of T) if (new RegExp('(^|[^a-z0-9])' + t.replace(/[^a-z0-9]/g, '')).test(o.n)) s -= 1; return s; };
+  /* 1.3.2 : recherche en arabe / tounsi (dictionnaire arabe.js) */
+  const AR = window.elhanaAr && window.elhanaAr.arabe(q);
+  if (AR) r = r.filter(o => window.elhanaAr.ok(o.n, q));
+  else if (T.length) r = r.filter(o => T.every(t => o.n.includes(t)) || (n0.length >= 4 && o.c.some(c => c.includes(n0))));
+  const sc = o => { if (AR) return window.elhanaAr.rang(o.n, q); if (!T.length) return 0; let s = 0; if (o.n.startsWith(T[0])) s -= 3; for (const t of T) if (new RegExp('(^|[^a-z0-9])' + t.replace(/[^a-z0-9]/g, '')).test(o.n)) s -= 1; return s; };
   r = r.map(o => [sc(o), o]).sort((a, b) => a[0] - b[0] || a[1].p.nom.localeCompare(b[1].p.nom, 'fr')).map(x => x[1].p);
   return { total: r.length, res: max ? r.slice(0, max) : r };
 }
