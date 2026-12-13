@@ -7,6 +7,8 @@ g = g.replace(/versionCode \d+/, 'versionCode ' + code).replace(/versionName "[^
 if (!/signingConfigs/.test(g)) g = g.replace(/buildTypes \{\s*release \{/, m => "signingConfigs {\n        release {\n            storeFile file('../../cle/elhana.jks')\n            storePassword System.getenv('ELHANA_KS_PASS')\n            keyAlias 'elhana'\n            keyPassword System.getenv('ELHANA_KS_PASS')\n        }\n    }\n    " + m + "\n            signingConfig signingConfigs.release");
 if (!/signingConfig signingConfigs\.release/.test(g)) throw new Error('signature non ajoutée');
 fs.writeFileSync(path.join(A, 'build.gradle'), g);
+// le numéro affiché dans l'application suit toujours package.json
+const W = path.join(__dirname, 'www', 'app.js'); fs.writeFileSync(W, fs.readFileSync(W, 'utf8').replace(/const VERSION = '[^']*';/, "const VERSION = '" + V + "';"));
 const man = path.join(A, 'src', 'main', 'AndroidManifest.xml'); let m = fs.readFileSync(man, 'utf8');
 if (!/android\.permission\.CAMERA/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
 if (!/android\.permission\.VIBRATE/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
