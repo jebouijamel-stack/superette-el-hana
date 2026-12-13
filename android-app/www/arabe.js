@@ -10,7 +10,7 @@
   };
   var normFr = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   var D = {}; Object.keys(D0).forEach(function (k) { D[normAr(k).replace(/\s+/g, ' ').trim()] = D0[k]; });
-  var AR = /[؀-ۿ]/;
+  var AR = /[؀-ۿ]/; var K = Object.keys(D);
   var esc = function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   var cache = {};
   function analyser(q) {
@@ -24,7 +24,15 @@
         if (!AR.test(w)) { var t = normFr(w).replace(/,/g, '.').replace(/^[.]+|[.]+$/g, ''); if (t) latin.push(t); i++; continue; }
         var trouve = null, n = 1;
         for (var k = 3; k >= 1 && !trouve; k--) { if (i + k > mots.length) continue; var ph = mots.slice(i, i + k).join(' '); if (D[ph]) { trouve = D[ph]; n = k; } }
-        if (!trouve) { var s = w.replace(/^(وال|بال|لل|ال|و)/, ''); if (s.length >= 2 && D[s]) trouve = D[s]; }
+        var s = w.replace(/^(وال|بال|لل|ال|و)/, '');
+        if (!trouve && s.length >= 2 && D[s]) trouve = D[s];
+        /* recherche dès la première lettre : le dernier mot (en cours de frappe) ou un mot inconnu prend tous les mots du dictionnaire qui commencent ainsi */
+        if (n === 1 && (!trouve || i === mots.length - 1)) {
+          var vu = {}, tout = [];
+          (trouve || []).forEach(function (a) { if (!vu[a]) { vu[a] = 1; tout.push(a); } });
+          K.forEach(function (k) { if (k.indexOf(w) === 0 || (s && s !== w && k.indexOf(s) === 0)) D[k].forEach(function (a) { if (!vu[a]) { vu[a] = 1; tout.push(a); } }); });
+          trouve = tout;
+        }
         groupes.push((trouve || []).map(function (a) { return a.split(' ').map(function (x) { return new RegExp('(^|[^a-z0-9])' + esc(x)); }); }));
         i += n;
       }
