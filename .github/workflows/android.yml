@@ -24,6 +24,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Créer le projet Android
         run: npx cap add android
+      - name: Clé de signature (secrets GitHub, jamais dans le dépôt)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "Secret ANDROID_KEYSTORE_B64 manquant"; exit 1; fi
+          mkdir -p cle && echo "$KS_B64" | base64 -d > cle/elhana.jks
       - name: Préparer (icônes, version, signature)
         run: node preparer.js
       - name: Copier l'application
@@ -32,6 +38,8 @@ jobs:
         run: grep -q nativePromise node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js
       - name: Fabriquer l'APK
         working-directory: android-app/android
+        env:
+          ELHANA_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           for i in 1 2 3 4; do

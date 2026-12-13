@@ -4,7 +4,7 @@ const A = path.join(__dirname, 'android', 'app'), V = require('./package.json').
 const code = V.split('.').map(Number).reduce((a, n) => a * 100 + n, 0);
 let g = fs.readFileSync(path.join(A, 'build.gradle'), 'utf8');
 g = g.replace(/versionCode \d+/, 'versionCode ' + code).replace(/versionName "[^"]*"/, 'versionName "' + V + '"');
-if (!/signingConfigs/.test(g)) g = g.replace(/buildTypes \{\s*release \{/, m => "signingConfigs {\n        release {\n            storeFile file('../../cle/elhana.jks')\n            storePassword 'T-o37EAqY8QYbac_scpwn1To'\n            keyAlias 'elhana'\n            keyPassword 'T-o37EAqY8QYbac_scpwn1To'\n        }\n    }\n    " + m + "\n            signingConfig signingConfigs.release");
+if (!/signingConfigs/.test(g)) g = g.replace(/buildTypes \{\s*release \{/, m => "signingConfigs {\n        release {\n            storeFile file('../../cle/elhana.jks')\n            storePassword System.getenv('ELHANA_KS_PASS')\n            keyAlias 'elhana'\n            keyPassword System.getenv('ELHANA_KS_PASS')\n        }\n    }\n    " + m + "\n            signingConfig signingConfigs.release");
 if (!/signingConfig signingConfigs\.release/.test(g)) throw new Error('signature non ajoutée');
 fs.writeFileSync(path.join(A, 'build.gradle'), g);
 const man = path.join(A, 'src', 'main', 'AndroidManifest.xml'); let m = fs.readFileSync(man, 'utf8');
