@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.7';
+const VERSION = '1.3.8';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -594,7 +594,7 @@ async function pdfAffiches() {
       RR(x, y, cw, ch, 8, { color: BL, borderColor: BO, borderWidth: 1 });
       const ih = ch * 0.42; RR(x + 3, y + ch - ih - 3, cw - 6, ih, 6, { color: CR });
       await img(p, x + cw / 2, y + ch - 3 - ih / 2, cw - 20, ih - 8);
-      const cat_ = (cat(p) || '').split(' &')[0].toUpperCase(); if (cat_) { const t = fit(cat_, 5.5, FB, cw - 20), tw = wd(t, 5.5, FB); RR(x + 6, y + ch - 14, tw + 6, 9, 2.5, { color: CR2 }); T(t, x + 9, y + ch - 11.5, 5.5, FB, ORF); }
+      /* 1.3.8 : plus de nom de catégorie sur les étiquettes */
       if (AR_RE.test(p.nom)) await cvDraw(doc, pg, cvWrap(p.nom, 8, true, cw - 12, 2), x + 6, y + ch - ih - 15, 8, true, '#2b2b2b', 9.5);
       else { const nl = wrap(p.nom, 8, FB, cw - 12, 2); nl.forEach((l, j) => T(l, x + 6, y + ch - ih - 15 - j * 9.5, 8, FB)); }
       const u = unite(p); if (u) T(u.t, x + 6, y + 27, 6, F, GR);
