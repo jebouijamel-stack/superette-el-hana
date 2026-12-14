@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.3';
+const VERSION = '1.3.4';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,7 +156,7 @@ let ENCORE = false;
 function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (async () => {
   if (!CFG) return; let chg = false;
   try {
-    while (OUT.length) { const m = OUT[0]; await relais(null, { a: 'msg', msg: m }); OUT.shift(); const s = Object.assign({}, m); delete s.photos; s.envoye = Date.now(); SENT.push(s); LS.set('out', OUT); LS.set('sent', SENT.slice(-80)); chg = true; }
+    while (OUT.length) { const m = OUT[0]; await relais(null, { a: 'msg', msg: m }); OUT.shift(); const s = Object.assign({}, m); delete s.photos; s.envoye = Date.now(); SENT.push(s); LS.set('out', OUT); { const ap0 = new Set((CAT && CAT.applique) || []); LS.set('sent', SENT.filter((x, i, a) => !ap0.has(x.id) || i >= a.length - 80)); } chg = true; }
     const meta = await relais({ a: 'meta' });
     if (meta.cat && (force || meta.cat.t !== ST.catT || !CAT)) { const c = await relais({ a: 'cat' }); if (c && Array.isArray(c.liste) && c.liste.length) { CAT = { t: c.t, liste: c.liste, extra: c.extra || {}, applique: c.applique || [], inventaire: c.inventaire || null }; LS.set('cat', CAT); ST.catT = meta.cat.t; chg = true;
         const ap = new Set(CAT.applique), av = SENT.length; SENT = SENT.filter(m => !ap.has(m.id) || Date.now() - m.envoye < 864e5 * 3); SENT.forEach(m => { if (ap.has(m.id)) m.recu = m.recu || Date.now(); }); if (SENT.length !== av || 1) LS.set('sent', SENT); } }
@@ -241,10 +241,12 @@ async function relier(txt) {
 
 /* --- Accueil --- */
 const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
-function derniers(n) { const m0 = minuit(); return OUT.slice().reverse().concat(SENT.slice().reverse().filter(m => (m.envoye || m.t || 0) >= m0)).slice(0, n); }
+/* 1.3.4 : les changements pas encore appliqués par le PC restent affichés, quel que soit le jour ; ceux déjà appliqués s'effacent à minuit */
+function derniers(n) { const m0 = minuit(), ap = new Set((CAT && CAT.applique) || []); return OUT.slice().reverse().concat(SENT.slice().reverse().filter(m => (m.envoye || m.t || 0) >= m0 || !ap.has(m.id))).slice(0, Math.max(n, OUT.length + SENT.filter(m => !ap.has(m.id)).length)); }
+const jourCh = m => { const t = m.envoye || m.t || 0; if (!t || t >= minuit()) return ''; const h = minuit() - 864e5; return t >= h ? ' · hier' : ' · ' + new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); };
 function purgerHier() { const m0 = minuit(), ap = new Set((CAT && CAT.applique) || []), av = SENT.length; SENT = SENT.filter(m => (m.envoye || m.t || 0) >= m0 || !ap.has(m.id)); if (SENT.length !== av) LS.set('sent', SENT); }
 function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.det || [])[0] || {};
-  return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
+  return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}${jourCh(m)}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
 /* icônes 3D de l'accueil (dégradés, reflets et ombres) */
 const IC3D = {
   affiche: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe6dc"/></linearGradient><linearGradient id="a2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="a3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><filter id="a4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
@@ -1060,7 +1062,7 @@ function ecranSynchro(m) {
   m.innerHTML = `<section class="card" style="padding:14px"><div class="row"><span class="mini v" style="width:44px;height:44px">${ic('sync', 24)}</span><div class="grow"><div style="font-weight:800;font-size:17px">Synchronisation</div><div style="font-size:13px;font-weight:700;color:${ST.err ? 'var(--r)' : 'var(--vf)'}">${ST.err ? esc(ST.err) : CAT ? 'À jour · ' + esc(depuis(ST.ok)) : 'En attente du catalogue'}</div></div></div>
    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><div class="kpi w"><small>ARTICLES</small><b>${L.length.toLocaleString('fr-FR')}</b></div><div class="kpi w"><small>PHOTOS</small><b>${nbPh}/32 paquets</b></div><div class="kpi w"><small>EN ATTENTE</small><b>${OUT.length}</b></div></div>
    <button class="btn pri w" style="margin-top:12px" data-act="syncnow">Synchroniser maintenant</button></section>
-  <div class="lbl">Changements d’aujourd’hui</div><div class="list">${ch.length ? ch.map(ligneChangement).join('') : '<div class="empty">Aucun changement aujourd’hui. L’historique s’efface chaque nuit à minuit.</div>'}</div>
+  <div class="lbl">Changements en attente et d’aujourd’hui</div><div class="list">${ch.length ? ch.map(ligneChangement).join('') : '<div class="empty">Aucun changement en attente. Les changements reçus au magasin s’effacent chaque nuit à minuit.</div>'}</div>
   <div class="list"><div class="it"><span class="mini v">${ic('user', 20)}</span><span class="tx"><span class="n">Relais Google</span><span class="d" style="word-break:break-all">${esc((CFG.u || '').replace(/^https:\/\/script\.google\.com\/macros\/s\//, '…/').slice(0, 40))}…</span></span></div>
    <button class="it" data-act="relier"><span class="mini o">${ic('qr', 20)}</span><span class="tx"><span class="n">Relier de nouveau</span><span class="d">Scanner un nouveau QR code du PC magasin</span></span></button>
    <button class="it" data-act="theme"><span class="mini v">${ic('moon', 20)}</span><span class="tx"><span class="n">Affichage : ${{ auto: 'automatique (comme le téléphone)', light: 'mode clair', dark: 'mode sombre' }[THEME]}</span><span class="d">Mode clair ou mode sombre</span></span>${ic('chev', 20)}</button>
