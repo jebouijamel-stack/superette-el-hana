@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.5';
+const VERSION = '1.3.6';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -463,7 +463,9 @@ function affUnite(p) {
 const affOld = id => { const s = AFF.sel[id]; return s && s.o > 0 ? s.o : 0; };
 function affListe() { const q = AFQ.q.trim(); let L2 = q.length >= 1 ? chercher(q, AFQ.c, 2000).res : L.filter(p => !AFQ.c || cat(p) === AFQ.c).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   return L2.filter(p => pv(p) > 0); }
-function affChoisis() { return L.filter(p => AFF.sel[idA(p)] && pv(p) > 0).sort((a, b) => (cat(a) || '').localeCompare(cat(b) || '', 'fr') || a.nom.localeCompare(b.nom, 'fr')); }
+/* 1.3.6 : les étiquettes suivent l'ordre dans lequel les produits ont été cochés (n = numéro d'ordre) */
+const affNv = () => { AFF.n = (AFF.n || 0) + 1; return { n: AFF.n }; };
+function affChoisis() { return L.filter(p => AFF.sel[idA(p)] && pv(p) > 0).sort((a, b) => ((AFF.sel[idA(a)].n || 0) - (AFF.sel[idA(b)].n || 0)) || (cat(a) || '').localeCompare(cat(b) || '', 'fr') || a.nom.localeCompare(b.nom, 'fr')); }
 function affPages() { return affChoisis().length ? affPlan().pages.length : 0; }
 /* ---------- Aperçu avant impression : feuilles telles qu'imprimées, places libres, retirer / ajouter ---------- */
 function affPlanC(P) {
@@ -1134,11 +1136,11 @@ document.addEventListener('click', e => {
     trnew: trNouveau,
     afff: () => { AFF.f = t.dataset.f; svAFF(); rendre(true); },
     afcat: () => { AFQ.c = t.dataset.c; AFQ.n = 120; rendre(true); },
-    afsel: () => { const id = t.dataset.id; if (t.checked) AFF.sel[id] = AFF.sel[id] || {}; else delete AFF.sel[id]; svAFF(); affDess(); },
-    aftout: () => { affListe().forEach(p => { const id = idA(p); AFF.sel[id] = AFF.sel[id] || {}; }); svAFF(); affDess(); },
+    afsel: () => { const id = t.dataset.id; if (t.checked) AFF.sel[id] = AFF.sel[id] || affNv(); else delete AFF.sel[id]; svAFF(); affDess(); },
+    aftout: () => { affListe().forEach(p => { const id = idA(p); AFF.sel[id] = AFF.sel[id] || affNv(); }); svAFF(); affDess(); },
     afrien: () => { AFF.sel = {}; svAFF(); affDess(); },
     afplus: () => { AFQ.n += 120; affDess(); },
-    afscan: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (!p) { toast('Code-barres inconnu : ' + c); return; } if (!(pv(p) > 0)) { toast(p.nom + ' : pas de prix de vente'); return; } AFF.sel[idA(p)] = AFF.sel[idA(p)] || {}; svAFF(); AFQ.q = p.nom; const q = $('afQ'); if (q) q.value = p.nom; affDess(); toast(p.nom + ' ✓'); },
+    afscan: async () => { const c = await scanner(); if (!c) return; const p = parCode(c); if (!p) { toast('Code-barres inconnu : ' + c); return; } if (!(pv(p) > 0)) { toast(p.nom + ' : pas de prix de vente'); return; } AFF.sel[idA(p)] = AFF.sel[idA(p)] || affNv(); svAFF(); AFQ.q = p.nom; const q = $('afQ'); if (q) q.value = p.nom; affDess(); toast(p.nom + ' ✓'); },
     afap: () => { if (!affChoisis().length) { toast('Cochez au moins un produit'); return; } aller('apercu'); },
     apf: () => { AFF.f = t.dataset.f; svAFF(); rendre(true); },
     aprm: () => { delete AFF.sel[t.dataset.id]; svAFF(); rendre(true); toast('Retiré de l’impression'); },
