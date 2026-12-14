@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.6';
+const VERSION = '1.3.7';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -403,6 +403,7 @@ function ecranFacture(m, t) {
   <button class="more" style="color:var(--r)" data-act="trdel">Supprimer cette facture</button>`;
 }
 async function pdfTransfert(t) {
+  const AQ = [];
   if (!window.PDFLib) { toast('Module PDF absent'); return; }
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib, doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
   const ok = s => Array.from(String(s)).map(c => { try { F.encodeText(c); return c; } catch (e) { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, ''); try { F.encodeText(n); return n; } catch (x) { return '?'; } } }).join('');
@@ -429,7 +430,7 @@ async function pdfTransfert(t) {
     entetes(); };
   page();
   t.l.forEach((l, i) => { if (y < M + 60) page(); y -= 18; if (i % 2) pg.drawRectangle({ x: M, y: y - 5, width: cw, height: 18, color: rgb(0.99, 0.96, 0.93) });
-    const c = (s, k, f, al) => { const w = col[k] - 10, v = fit(s, f, 9.5, w), tw = f.widthOfTextAtSize(v, 9.5), x = al === 'c' ? xs[k] + (col[k] - tw) / 2 : al === 'r' ? xs[k] + col[k] - 6 - tw : xs[k] + 6; pg.drawText(v, { x, y, size: 9.5, font: f, color: NO }); };
+    const c = (s, k, f, al) => { if (AR_RE.test(s)) { AQ.push({ pg, t: s, x: xs[k] + 6, y, sz: 9.5, b: f === FB, col: '#2b2b2b', w: col[k] - 10, al }); return; } const w = col[k] - 10, v = fit(s, f, 9.5, w), tw = f.widthOfTextAtSize(v, 9.5), x = al === 'c' ? xs[k] + (col[k] - tw) / 2 : al === 'r' ? xs[k] + col[k] - 6 - tw : xs[k] + 6; pg.drawText(v, { x, y, size: 9.5, font: f, color: NO }); };
     c(String(i + 1), 0, F, 'c'); c(l.nom, 1, F); c(String(l.q).replace('.', ','), 2, F, 'r'); c(f3(l.pa), 3, F, 'r'); c(f3(l.pa * l.q), 4, FB, 'r'); });
   if (y < M + 170) { page(); }
   y -= 12; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 1, color: NO });
@@ -440,7 +441,7 @@ async function pdfTransfert(t) {
   y -= 22; const sw = (cw - 20) / 2;
   ['Signature expéditeur', 'Signature réceptionnaire'].forEach((s, i) => { const x = M + i * (sw + 20); pg.drawRectangle({ x, y: y - 70, width: sw, height: 70, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.8, borderDashArray: [3, 3] }); T(s, x + 8, y - 14, 9, F, GR); });
   const pages = doc.getPages(); pages.forEach((p, i) => p.drawText(ok(t.no + '  ·  Page ' + (i + 1) + ' / ' + pages.length), { x: W - M - 140, y: 18, size: 8, font: F, color: GR }));
-  await partagerPdf('Transfert_' + t.no + '.pdf', await doc.save());
+  await cvFile(doc, AQ); await partagerPdf('Transfert_' + t.no + '.pdf', await doc.save());
 }
 
 
@@ -535,6 +536,24 @@ function affDess() {
 }
 
 /* ---------- PDF ---------- */
+/* 1.3.7 : texte arabe dans les PDF. Les polices PDF de base n'ont pas l'arabe (« ???? ») :
+   le texte qui contient de l'arabe est dessiné par le téléphone (lettres liées, droite à gauche) puis posé en image nette. */
+const AR_RE = /[֐-ࣿﭐ-﷿ﹰ-﻿]/;
+const cvFont = (sz, b) => (b ? '700 ' : '400 ') + sz + 'px Roboto, "Noto Sans Arabic", "Noto Naskh Arabic", Arial, sans-serif';
+let CVX = null; const cvW = (t, sz, b) => { CVX = CVX || document.createElement('canvas').getContext('2d'); CVX.font = cvFont(sz, b); return CVX.measureText(t).width; };
+function cvWrap(t, sz, b, w, max) { const mots = String(t).split(/\s+/).filter(Boolean), L2 = []; let cur = '';
+  for (const m of mots) { const x = cur ? cur + ' ' + m : m; if (cvW(x, sz, b) <= w) cur = x; else { if (cur) L2.push(cur); cur = m; } } if (cur) L2.push(cur);
+  if (L2.length > max) { L2.length = max; let l = L2[max - 1]; while (l.length > 1 && cvW(l + '…', sz, b) > w) l = l.slice(0, -1); L2[max - 1] = l + '…'; } return L2; }
+const cvFit = (t, sz, b, w) => { t = String(t); if (cvW(t, sz, b) <= w) return t; while (t.length > 1 && cvW(t + '…', sz, b) > w) t = t.slice(0, -1); return t + '…'; };
+async function cvDraw(doc, pg, lines, x, yBase, sz, b, col, lh, align, boxW) {
+  const K = 4, asc = sz * 0.98, desc = sz * 0.4, mw = Math.max(1, ...lines.map(l => cvW(l, sz, b))), h = (lines.length - 1) * lh + asc + desc;
+  const c = document.createElement('canvas'); c.width = Math.ceil((mw + 2) * K); c.height = Math.ceil(h * K); const g = c.getContext('2d');
+  g.scale(K, K); g.font = cvFont(sz, b); g.fillStyle = col || '#2b2b2b'; g.textBaseline = 'alphabetic';
+  lines.forEach((l, j) => g.fillText(l, align === 'r' ? mw - cvW(l, sz, b) : align === 'c' ? (mw - cvW(l, sz, b)) / 2 : 0, asc + j * lh));
+  const im = await doc.embedPng(c.toDataURL('image/png')), w = c.width / K, x0 = align === 'r' ? x + (boxW || 0) - w : align === 'c' ? x + ((boxW || 0) - w) / 2 : x;
+  pg.drawImage(im, { x: x0, y: yBase - desc - (lines.length - 1) * lh, width: w, height: c.height / K });
+}
+async function cvFile(doc, Q) { for (const q of Q) await cvDraw(doc, q.pg, [cvFit(q.t, q.sz, q.b, q.w)], q.x, q.y, q.sz, q.b, q.col, 0, q.al, q.w); }
 async function affImage(doc, p, cache) {
   if (!p.pid) return null; if (cache.has(p.pid)) return cache.get(p.pid);
   const prom = (async () => { const d = await PH.get(p.pid); if (!d) return null;
@@ -576,7 +595,8 @@ async function pdfAffiches() {
       const ih = ch * 0.42; RR(x + 3, y + ch - ih - 3, cw - 6, ih, 6, { color: CR });
       await img(p, x + cw / 2, y + ch - 3 - ih / 2, cw - 20, ih - 8);
       const cat_ = (cat(p) || '').split(' &')[0].toUpperCase(); if (cat_) { const t = fit(cat_, 5.5, FB, cw - 20), tw = wd(t, 5.5, FB); RR(x + 6, y + ch - 14, tw + 6, 9, 2.5, { color: CR2 }); T(t, x + 9, y + ch - 11.5, 5.5, FB, ORF); }
-      const nl = wrap(p.nom, 8, FB, cw - 12, 2); nl.forEach((l, j) => T(l, x + 6, y + ch - ih - 15 - j * 9.5, 8, FB));
+      if (AR_RE.test(p.nom)) await cvDraw(doc, pg, cvWrap(p.nom, 8, true, cw - 12, 2), x + 6, y + ch - ih - 15, 8, true, '#2b2b2b', 9.5);
+      else { const nl = wrap(p.nom, 8, FB, cw - 12, 2); nl.forEach((l, j) => T(l, x + 6, y + ch - ih - 15 - j * 9.5, 8, FB)); }
       const u = unite(p); if (u) T(u.t, x + 6, y + 27, 6, F, GR);
       const bh = 21; RR(x, y, cw, bh, 8, { color: OR }); pg.drawRectangle({ x, y: y + bh - 8, width: cw, height: 8, color: OR });
       const [a, b] = prix(pv(p)), sA = 15, sB = 9, wA = wd(a, sA, FB), wB = wd(',' + b, sB, FB), wD = wd('DT', 6, FB), xr = x + cw - 6;
@@ -592,7 +612,8 @@ async function pdfAffiches() {
       pg.drawSvgPath(`M0,30 L${W},0 L${W},75 L0,75 Z`, { x: 0, y: y0 + 75, color: NO });
       logo(34, y0 + hh - 52, 26); T('SUPERETTE EL HANA', 66, y0 + hh - 42, 12.5, FB, NO);
       const cc = (cat(p) || 'Produit').toUpperCase(), cw2 = wd(cc, 8.5, FB) + 18; RR(34, y0 + hh - 100, cw2, 18, 9, { color: NO }); T(cc, 43, y0 + hh - 94, 8.5, FB, BL);
-      const nl = wrap(p.nom, 28, FB, 280, 2); nl.forEach((l, j) => T(l, 34, y0 + hh - 132 - j * 31, 28, FB));
+      const arN = AR_RE.test(p.nom), nl = arN ? cvWrap(p.nom, 28, true, 280, 2) : wrap(p.nom, 28, FB, 280, 2);
+      if (arN) await cvDraw(doc, pg, nl, 34, y0 + hh - 132, 28, true, '#2b2b2b', 31); else nl.forEach((l, j) => T(l, 34, y0 + hh - 132 - j * 31, 28, FB));
       const py = y0 + hh - 132 - nl.length * 31 - 70;
       const o = AFF.barre ? affOld(idA(p)) : 0; if (o > pv(p)) { T('au lieu de', 36, py + 76, 10, F, GR); barre(f3(o) + ' DT', 92, py + 76, 14, rgb(0.35, 0.33, 0.31)); }
       const [a, b] = prix(pv(p)); T(a, 32, py, 86, FB, OR); const wa = wd(a, 86, FB); T(',' + b, 34 + wa, py + 34, 32, FB, OR); T('DT', 36 + wa, py + 6, 18, FB, NO);
@@ -624,7 +645,7 @@ async function pdfAffiches() {
         RR(x, y - 26, 26, 26, 6, { color: CR }); await img(p, x + 13, y - 13, 22, 22);
         const pr = f3(pv(p)), pw = wd(pr, 10.5, FB) + 12; RR(x + colW - pw, y - 21, pw, 16, 4, { color: NO }); T(pr, x + colW - pw + 6, y - 16.5, 10.5, FB, BL);
         let xr = x + colW - pw - 6; const o = AFF.barre ? affOld(idA(p)) : 0; if (o > pv(p)) { const s = f3(o), sw = wd(s, 8.5); barre(s, xr - sw, y - 16, 8.5); xr -= sw + 8; }
-        const u = unite(p); T(fit(p.nom, 9.5, FB, xr - x - 34), x + 32, y - (u ? 12 : 16), 9.5, FB); if (u) T(u.t, x + 32, y - 22, 6.5, F, GR);
+        const u = unite(p); if (AR_RE.test(p.nom)) await cvDraw(doc, pg, [cvFit(p.nom, 9.5, true, xr - x - 34)], x + 32, y - (u ? 12 : 16), 9.5, true, '#2b2b2b', 0); else T(fit(p.nom, 9.5, FB, xr - x - 34), x + 32, y - (u ? 12 : 16), 9.5, FB); if (u) T(u.t, x + 32, y - 22, 6.5, F, GR);
         pg.drawLine({ start: { x, y: y - rh + 1 }, end: { x: x + colW, y: y - rh + 1 }, thickness: 0.5, color: rgb(0.95, 0.9, 0.86) }); y -= rh; }
       y -= 8;
     }
@@ -1007,13 +1028,14 @@ function ecranInventaire(m) {
 }
 function lignesPdf(lignes) { return lignes.map(l => { const p = ligneInvP(l), px = prixInv(p); return { nom: p ? p.nom : l.nom, q: l.quantite, px, t: px * l.quantite }; }); }
 async function pdfInventaire(lignes, d) {
+  const AQ = [];
   if (!window.PDFLib) { toast('Module PDF absent'); return; }
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib, doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
   const ok = s => Array.from(String(s)).map(c => { try { F.encodeText(c); return c; } catch (e) { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, ''); try { F.encodeText(n); return n; } catch (x) { return '?'; } } }).join('');
   const W = 595.28, H = 841.89, M = 36, cw = W - 2 * M, col = [0.07, 0.49, 0.12, 0.15, 0.17].map(x => x * cw), xs = col.reduce((a, w, i) => (a.push((a[i - 1] || M) + (i ? col[i - 1] : 0)), a), []);
   const R = lignesPdf(lignes), tot = R.reduce((s, r) => s + r.t, 0); let pg, y, n = 0;
   const fit = (t, f, sz, w) => { t = ok(t); if (f.widthOfTextAtSize(t, sz) <= w) return t; while (t.length > 1 && f.widthOfTextAtSize(t + '…', sz) > w) t = t.slice(0, -1); return t + '…'; };
-  const cell = (t, i, f, sz, al) => { const w = col[i] - 8, s = fit(t, f, sz, w), tw = f.widthOfTextAtSize(s, sz), x = al === 'c' ? xs[i] + (col[i] - tw) / 2 : al === 'r' ? xs[i] + col[i] - 4 - tw : xs[i] + 4; pg.drawText(s, { x, y, size: sz, font: f, color: rgb(0.13, 0.21, 0.29) }); };
+  const cell = (t, i, f, sz, al) => { if (AR_RE.test(t)) { AQ.push({ pg, t, x: xs[i] + 4, y, sz, b: f === FB, col: '#22364a', w: col[i] - 8, al }); return; } const w = col[i] - 8, s = fit(t, f, sz, w), tw = f.widthOfTextAtSize(s, sz), x = al === 'c' ? xs[i] + (col[i] - tw) / 2 : al === 'r' ? xs[i] + col[i] - 4 - tw : xs[i] + 4; pg.drawText(s, { x, y, size: sz, font: f, color: rgb(0.13, 0.21, 0.29) }); };
   const page = () => { pg = doc.addPage([W, H]); y = H - M; n++;
     if (n === 1) { pg.drawText('SUPERETTE EL HANA', { x: M, y: y - 14, size: 16, font: FB, color: rgb(0.06, 0.16, 0.27) }); pg.drawText(ok('Inventaire du ' + new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })), { x: M, y: y - 32, size: 11, font: F, color: rgb(0.37, 0.44, 0.51) }); y -= 52; }
     pg.drawRectangle({ x: M, y: y - 20, width: cw, height: 22, color: rgb(0.06, 0.16, 0.27) });
@@ -1024,7 +1046,7 @@ async function pdfInventaire(lignes, d) {
   if (y < M + 40) page(); y -= 26; pg.drawLine({ start: { x: M, y: y + 16 }, end: { x: M + cw, y: y + 16 }, thickness: 1, color: rgb(0.06, 0.16, 0.27) });
   cell('TOTAL', 1, FB, 11); cell(f3(tot) + ' DT', 4, FB, 11, 'r');
   const pages = doc.getPages(); pages.forEach((p, i) => p.drawText(ok('Page ' + (i + 1) + ' / ' + pages.length), { x: W - M - 60, y: 18, size: 8, font: F, color: rgb(0.5, 0.55, 0.6) }));
-  const bytes = await doc.save();
+  await cvFile(doc, AQ); const bytes = await doc.save();
   await partagerPdf('Inventaire_' + new Date(d).toISOString().slice(0, 10) + '.pdf', bytes);
 }
 let ATT_INV = null;
