@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.8';
+const VERSION = '1.3.9';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -111,6 +111,17 @@ const CHAMPS = ['fNom', 'fCode', 'fCat', 'fAch', 'fVen', 'fMg', 'fUn', 'fCt'];
 function retenirForm() { const f = {}; CHAMPS.forEach(i => { const e = $(i); if (e) f[i] = e.value; }); const k = $('fKg'); if (k) f.fKg = k.checked;
   LS.set('phc', { h: location.hash, t: Date.now(), f, codes: BROUILLON ? BROUILLON.codes : [], arr: ARR }); }
 function reduireImg(url) { return new Promise(ok => { const im = new Image(); im.onload = () => { const s = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); let d = c.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.85); ok(d); }; im.onerror = () => ok(null); im.src = url; }); }
+/* 1.3.9 : boutons du widget « Raccourcis » (elhana://verif, saisie, ajout, sync) */
+function depuisWidget(url) {
+  const e = (/^elhana:\/\/([a-z]+)/.exec(url || '') || [])[1]; if (!e) return;
+  if (e === 'verif') { aller('verif'); setTimeout(async () => { const c = await scanner(); if (c) verifCode(c); }, 400); }
+  else if (e === 'saisie' || e === 'ajout') aller(e);
+  else if (e === 'sync') { aller('synchro'); toast('Synchronisation…'); synchro(true).then(() => toast(ST.err ? 'Échec : ' + ST.err : 'À jour')); }
+}
+if (natif && CAP.Plugins && CAP.Plugins.App && CAP.Plugins.App.addListener) {
+  CAP.Plugins.App.addListener('appUrlOpen', ev => depuisWidget(ev && ev.url));
+  setTimeout(() => { try { CAP.Plugins.App.getLaunchUrl().then(r => depuisWidget(r && r.url)).catch(() => {}); } catch (e) {} }, 700);
+}
 if (natif && CAP.Plugins && CAP.Plugins.App && CAP.Plugins.App.addListener) CAP.Plugins.App.addListener('appRestoredResult', async ev => {
   if (!ev || ev.pluginId !== 'Camera' || !ev.success) return; const u = ev.data && (ev.data.dataUrl || (ev.data.base64String && 'data:image/jpeg;base64,' + ev.data.base64String)); if (!u) return;
   const c = LS.get('phc', null); if (!c || Date.now() - c.t > 900e3) return; const d = await reduireImg(u); if (!d) return;

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget « Raccourcis » (2 x 2) de Superette El Hana -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_racine" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="6dp" android:background="@drawable/w_fond">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/w_verif" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/w_btn_on">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/w_ic_verif" android:contentDescription="Vérif. prix"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Vérif. prix" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:textColor="#FFFFFF"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_saisie" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/w_btn">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/w_ic_saisie" android:contentDescription="Saisie"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Saisie" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:textColor="#2B2B2B"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/w_ajout" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/w_btn">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/w_ic_ajout" android:contentDescription="Nouveau"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Nouveau" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:textColor="#2B2B2B"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_sync" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/w_btn">
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/w_ic_sync" android:contentDescription="Synchro"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Synchro" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:textColor="#2B2B2B"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

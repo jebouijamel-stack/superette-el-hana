@@ -13,7 +13,12 @@ const man = path.join(A, 'src', 'main', 'AndroidManifest.xml'); let m = fs.readF
 if (!/android\.permission\.CAMERA/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
 if (!/android\.permission\.VIBRATE/.test(m)) m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
 if (!/mlkit\.vision\.DEPENDENCIES/.test(m)) m = m.replace(/<\/application>/, '        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />\n    </application>');
+// 1.3.9 : widget « Raccourcis » (2 x 2) sur l'écran d'accueil
+if (!/WidgetRaccourcis/.test(m)) m = m.replace(/<\/application>/, '        <receiver android:name=".WidgetRaccourcis" android:exported="false" android:label="Raccourcis Superette">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_raccourcis_info" />\n        </receiver>\n    </application>');
+if (!/WidgetRaccourcis/.test(m)) throw new Error('widget non ajouté au manifeste');
 fs.writeFileSync(man, m);
+{ const J = path.join(A, 'src', 'main', 'java', 'tn', 'elhana', 'superette'); if (!fs.existsSync(path.join(J, 'MainActivity.java'))) throw new Error('MainActivity introuvable : ' + J);
+  fs.copyFileSync(path.join(__dirname, 'natif', 'WidgetRaccourcis.java'), path.join(J, 'WidgetRaccourcis.java')); }
 const R = path.join(A, 'src', 'main', 'res'), S = path.join(__dirname, 'res');
 for (const d of fs.readdirSync(S)) for (const f of fs.readdirSync(path.join(S, d))) { fs.mkdirSync(path.join(R, d), { recursive: true }); fs.copyFileSync(path.join(S, d, f), path.join(R, d, f)); }
 const bg = path.join(R, 'values', 'ic_launcher_background.xml');
