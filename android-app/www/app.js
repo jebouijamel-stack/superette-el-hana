@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.3.9';
+const VERSION = '1.4.0';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -114,8 +114,7 @@ function reduireImg(url) { return new Promise(ok => { const im = new Image(); im
 /* 1.3.9 : boutons du widget « Raccourcis » (elhana://verif, saisie, ajout, sync) */
 function depuisWidget(url) {
   const e = (/^elhana:\/\/([a-z]+)/.exec(url || '') || [])[1]; if (!e) return;
-  if (e === 'verif') { aller('verif'); setTimeout(async () => { const c = await scanner(); if (c) verifCode(c); }, 400); }
-  else if (e === 'saisie' || e === 'ajout') aller(e);
+  if (e === 'verif' || e === 'saisie' || e === 'ajout') aller(e); /* 1.4.0 : Vérif. prix ouvre l'écran sans lancer la caméra */
   else if (e === 'sync') { aller('synchro'); toast('Synchronisation…'); synchro(true).then(() => toast(ST.err ? 'Échec : ' + ST.err : 'À jour')); }
 }
 if (natif && CAP.Plugins && CAP.Plugins.App && CAP.Plugins.App.addListener) {
