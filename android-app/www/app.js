@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -716,7 +716,7 @@ function ecranVerif(m) {
   /* 1.2.9 : on touche un prix pour le modifier, puis Valider (ou ✓ du clavier) l'envoie au magasin */
   [['vA', +((p || {}).prix) || 0], ['vV', vt]].forEach(([id, v0]) => { const x = $(id); if (!x) return;
     const chg = () => { const a = $('vA'), b = $('vV'), d = s => r3(num(s.value) || 0); const ok = $('vOk'); if (ok) ok.classList.toggle('chg', d(a) !== r3(+p.prix || 0) || d(b) !== r3(vt)); };
-    x.addEventListener('focus', () => { document.body.classList.add('kpkb'); x.closest('.ver-b').classList.add('ed'); x.dataset.old = x.value; x.placeholder = x.value || '—'; x.value = ''; }); /* l'ancien prix reste visible en gris ; on tape directement le nouveau */
+    x.addEventListener('focus', () => { document.body.classList.add('kpkb'); setTimeout(() => { const r = x.closest('.ver-px'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); x.closest('.ver-b').classList.add('ed'); x.dataset.old = x.value; x.placeholder = x.value || '—'; x.value = ''; }); /* l'ancien prix reste visible en gris ; on tape directement le nouveau */
     x.addEventListener('blur', () => { x.closest('.ver-b').classList.remove('ed'); if (!x.value.trim()) { x.value = x.dataset.old || ''; x.placeholder = '—'; } setTimeout(() => { if (!document.activeElement || !/^v[AV]$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); const n = num(x.value); if (x.value.trim() && isFinite(n) && n >= 0) x.value = f3(r3(n)); });
     x.addEventListener('input', chg);
     x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verifValider(); } }); });

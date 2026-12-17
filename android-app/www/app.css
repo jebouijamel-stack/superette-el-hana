@@ -343,3 +343,9 @@ label.ver-b{cursor:text;display:block}
 .ver-bt .ver-mod.chg{background:var(--v);border-color:var(--v)}
 @media (max-height:780px){.ver-b input{font-size:26px}}
 body.kpkb .ver-ph{min-height:0}
+/* 1.4.1 : clavier ouvert pour un prix → photo réduite en petite vignette à côté du nom, les deux prix restent visibles */
+body.kpkb #main>.ver-ph{flex:0 0 auto}
+body.kpkb .ver-ph{flex-direction:row;justify-content:flex-start;padding:8px 10px;gap:12px;border-radius:16px}
+body.kpkb .ver-img{width:60px;height:60px;max-height:none;flex:0 0 60px;border-radius:12px}
+body.kpkb .ver-img span{font-size:22px}
+body.kpkb .ver-n{font-size:16px;text-align:left}
