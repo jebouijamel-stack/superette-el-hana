@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -879,14 +879,15 @@ function form(p, nouveau, pre) {
   const v = (x, d) => esc(x == null ? d || '' : x);
   const nomP = pre && pre.nom || '', codeP = pre && pre.code || '';
   return `<div class="row" style="align-items:flex-start"><button type="button" class="photo" data-act="photo" id="ph" aria-label="Photo"${p && p.pid ? ` data-ph="${esc(p.pid)}"` : ''}>${ic('cam', 26)}Photo</button>
-   <div class="grow" style="display:flex;flex-direction:column;gap:6px"><label class="fld"><span>Nom</span><span class="in"><input id="fNom" autocomplete="off" autocapitalize="words" value="${v(p ? p.nom : nomP)}" placeholder="Ex. : Air Fresh Nassim"></span></label><span class="hint" id="hNom">Majuscules mises automatiquement</span></div></div>
+   <div class="grow" style="display:flex;flex-direction:column;gap:6px"><label class="fld"><span>Nom</span><span class="in"><input id="fNom" enterkeyhint="next" autocomplete="off" autocapitalize="words" value="${v(p ? p.nom : nomP)}" placeholder="Ex. : Air Fresh Nassim"></span></label><span class="hint" id="hNom">Majuscules mises automatiquement</span></div></div>
+  <!-- 1.4.2 : prix en haut (champs les plus modifiés), codes-barres et catégorie ensuite -->
+  <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
+  <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge de bénéfice (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div></div>
+  <div class="kpis" id="fK"></div>
   <label class="fld" id="lCode"><span>Code-barres</span><span class="in"><input id="fCode" inputmode="numeric" autocomplete="off" value="${v(p ? p.code : codeP)}" placeholder="Scanner ou saisir"><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" data-act="scancode" aria-label="Scanner">${ic('scan', 20)}</button></span></label>
   <span class="hint" id="hCode"></span>
-  <div class="fld"><span>Autres codes-barres du même produit</span><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div>
+  <div class="fld" style="margin-top:-4px"><button type="button" class="lien-codes" id="fCodesT" data-act="tgcodes"></button><div id="fCodesB" class="codes-b" hidden><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div></div>
   <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
-  <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
-  <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge de bénéfice (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div></div>
-  <div class="kpis" id="fK"></div>
   <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label><label class="fld"><span>Pièces par carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
   ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
@@ -906,10 +907,19 @@ function brancherForm(m) {
     h.className = 'hint ok'; h.innerHTML = ic('check', 14, 'currentColor', 3) + ' Code libre : aucun autre article ne l’utilise'; return true; };
   $('fCode').addEventListener('input', vc); vc(); BROUILLON.vc = vc; dessCodes();
   $('fNom').addEventListener('blur', () => { const v = propre($('fNom').value); if (v !== $('fNom').value) $('fNom').value = v; });
+  /* 1.4.2 : « Aller à » du clavier → champ suivant ; sur la marge → enregistre. Le champ touché glisse en haut de l'écran. */
+  const suite = { fNom: 'fAch', fAch: 'fVen', fVen: 'fMg' };
+  Object.keys(suite).concat('fMg').forEach(id => { const x = $(id); if (!x) return;
+    x.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault();
+      if (suite[id]) { const n = $(suite[id]); n.focus(); if (n.select) n.select(); }
+      else { x.blur(); const b = m.querySelector('[data-act="fsave"],[data-act="asave"]'); if (b) b.click(); } }); });
+  m.querySelectorAll('input:not([type=hidden]):not([type=checkbox])').forEach(x => x.addEventListener('focus', () => setTimeout(() => { const f = x.closest('.fld') || x; f.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 320)));
 
 }
 function dessCodes() {
   const el = $('fCodes'); if (!el) return; const C = BROUILLON.codes;
+  { const t = $('fCodesT'), b = $('fCodesB'); if (t) { if (!C.length && b) b.hidden = true;
+      t.innerHTML = C.length ? ic('scan', 16, '#E8590C') + ` + ${C.length} autre${C.length > 1 ? 's' : ''} code${C.length > 1 ? 's' : ''}-barres <b>${b && !b.hidden ? '▴' : '▾'}</b>` : ic('plus', 16, '#E8590C') + ' Ajouter un autre code-barres'; } }
   el.style.display = C.length ? '' : 'none';
   el.innerHTML = C.map((c, i) => `<div class="it" style="min-height:52px;padding:6px 8px 6px 14px">${ic('scan', 20, '#E8590C')}<span class="tx"><span class="n" style="font-weight:600;font-variant-numeric:tabular-nums">${esc(c)}</span></span><button type="button" class="mini" style="background:var(--rp);color:var(--r);width:40px;height:40px" data-act="delcode" data-i="${i}" aria-label="Retirer ce code">${ic('x', 20)}</button></div>`).join('');
 }
@@ -940,13 +950,13 @@ function ecranFiche(m) {
   const p = trouverId(R.a);
   if (!p) { entete('Article', '', 'articles'); m.innerHTML = '<div class="empty">Article introuvable (peut-être modifié au magasin).</div><a class="btn w" href="#articles">Retour aux articles</a>'; return; }
   entete('Modifier l’article', p.nom, 'articles');
-  m.innerHTML = form(p, false) + `<div class="row"><a class="btn grow" href="#articles">Annuler</a><button class="btn ok" style="flex:1.6" data-act="fsave">Enregistrer et envoyer</button></div>`;
+  m.innerHTML = form(p, false) + `<div class="row barre-fixe"><a class="btn grow" href="#articles">Annuler</a><button class="btn ok" style="flex:1.6" data-act="fsave">Enregistrer et envoyer</button></div>`;
   brancherForm(m);
 }
 function ecranAjout(m) {
   entete('Ajouter un produit', 'Nouveau dans le catalogue');
   const pre = {}; if (R.a.startsWith('code:')) pre.code = R.a.slice(5); if (R.a.startsWith('nom:')) pre.nom = R.a.slice(4);
-  m.innerHTML = form(null, true, pre) + `<div class="row"><button class="btn grow" data-act="vider">Vider les champs</button><button class="btn ok" style="flex:1.3" data-act="asave">Ajouter</button></div>`;
+  m.innerHTML = form(null, true, pre) + `<div class="row barre-fixe"><button class="btn grow" data-act="vider">Vider les champs</button><button class="btn ok" style="flex:1.3" data-act="asave">Ajouter</button></div>`;
   brancherForm(m);
 }
 function sauverArticle(nouveau) {
@@ -1199,6 +1209,7 @@ document.addEventListener('click', e => {
     photo: async () => { const d = await photo(); if (d) { BROUILLON.photo = d; $('ph').innerHTML = `<img alt="" src="${d}">`; } },
     vider: () => { BROUILLON = null; aller('ajout'); rendre(); toast('Champs vidés'); },
     addcode: ajouterCode,
+    tgcodes: () => { const b = $('fCodesB'); if (!BROUILLON.codes.length) { ajouterCode(); return; } b.hidden = !b.hidden; dessCodes(); },
     delcode: () => { const c = BROUILLON.codes[+t.dataset.i]; if (c == null) return; confirmer('Retirer ce code-barres ?', esc(c), 'Retirer', () => { BROUILLON.codes.splice(+t.dataset.i, 1); dessCodes(); toast('Code retiré — pensez à enregistrer'); }, true); },
     asave: () => sauverArticle(true), fsave: () => sauverArticle(false),
     onglet: () => { ONGLET = t.dataset.o; rendre(); },
