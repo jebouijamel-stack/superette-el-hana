@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.6';
+const VERSION = '1.4.7';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -908,17 +908,15 @@ function form(p, nouveau, pre) {
   const nomP = pre && pre.nom || '', codeP = pre && pre.code || '';
   return `<div class="row" style="align-items:flex-start"><button type="button" class="photo" data-act="photo" id="ph" aria-label="Photo"${p && p.pid ? ` data-ph="${esc(p.pid)}"` : ''}>${ic('cam', 26)}Photo</button>
    <div class="grow" style="display:flex;flex-direction:column;gap:6px"><label class="fld"><span>Nom</span><span class="in"><input id="fNom" enterkeyhint="next" autocomplete="off" autocapitalize="words" value="${v(p ? p.nom : nomP)}" placeholder="Ex. : Air Fresh Nassim"></span></label><span class="hint" id="hNom">Majuscules mises automatiquement</span></div></div>
-  <!-- 1.4.2 : prix en haut (champs les plus modifiés), codes-barres et catégorie ensuite -->
-  <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
-  <!-- 1.4.3 : prix d'achat du carton → prix d'achat d'une pièce calculé tout seul -->
-  <div class="row"><label class="fld"><span>Pièces par carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label><label class="fld"><span>Prix d’achat du carton</span><span class="in"><input class="nb" id="fCtP" inputmode="decimal" autocomplete="off" value="${p && p.prix > 0 && Number(p.carton) > 0 ? f3(r3(p.prix * Number(p.carton))) : ''}" placeholder="0,000"></span></label></div>
-  <span class="hint" id="hCtP"></span>
-  <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge de bénéfice (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div></div>
-  <div class="kpis" id="fK"></div>
+  <!-- 1.4.7 : même ordre que le PC — code-barres, catégorie, puis les prix dans l’ordre du calcul -->
   <label class="fld" id="lCode"><span>Code-barres</span><span class="in"><input id="fCode" inputmode="numeric" autocomplete="off" value="${v(p ? p.code : codeP)}" placeholder="Scanner ou saisir"><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" data-act="scancode" aria-label="Scanner">${ic('scan', 20)}</button></span></label>
   <span class="hint" id="hCode"></span>
   <div class="fld" style="margin-top:-4px"><button type="button" class="lien-codes" id="fCodesT" data-act="tgcodes"></button><div id="fCodesB" class="codes-b" hidden><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div></div>
   <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
+  <div class="px3"><label class="fld"><span>Unités/carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label><label class="fld"><span>Achat/carton</span><span class="in"><input class="nb" id="fCtP" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix > 0 && Number(p.carton) > 0 ? f3(r3(p.prix * Number(p.carton))) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Achat/pièce</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label></div>
+  <span class="hint" id="hCtP"></span>
+  <div class="px2"><label class="fld"><span>Marge (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div><label class="fld gros"><span>Prix de vente</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
+  <div class="kpis" id="fK"></div>
   <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
   ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
@@ -949,8 +947,8 @@ function brancherForm(m) {
   $('fCode').addEventListener('input', vc); vc(); BROUILLON.vc = vc; dessCodes();
   $('fNom').addEventListener('blur', () => { const v = propre($('fNom').value); if (v !== $('fNom').value) $('fNom').value = v; });
   /* 1.4.2 : « Aller à » du clavier → champ suivant ; sur la marge → enregistre. Le champ touché glisse en haut de l'écran. */
-  const suite = { fNom: 'fAch', fAch: 'fVen', fVen: 'fMg' };
-  Object.keys(suite).concat('fMg').forEach(id => { const x = $(id); if (!x) return;
+  const suite = { fNom: 'fCt', fCt: 'fCtP', fCtP: 'fAch', fAch: 'fMg', fMg: 'fVen' };
+  Object.keys(suite).concat('fVen').forEach(id => { const x = $(id); if (!x) return;
     x.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault();
       if (suite[id]) { const n = $(suite[id]); n.focus(); if (n.select) n.select(); }
       else { x.blur(); const b = m.querySelector('[data-act="fsave"],[data-act="asave"]'); if (b) b.click(); } }); });

@@ -366,3 +366,12 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 
 /* 1.4.6 : Vérificateur — marge et bénéfice */
 .ver-bn b{font-size:20px;font-weight:800;text-align:right;color:var(--v);font-variant-numeric:tabular-nums}
+
+/* 1.4.7 : fiche — prix sous la catégorie, comme au PC */
+.px3,.px2{display:grid;gap:8px;align-items:end}
+.px3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.px2{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.3fr)}
+.px3 .fld,.px2 .fld{min-width:0}
+.px3 .fld>span:first-child,.px2 .fld>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px3 .in,.px2 .in{padding-left:10px;padding-right:10px}
+.px3 input,.px2 input{min-width:0;width:100%}
