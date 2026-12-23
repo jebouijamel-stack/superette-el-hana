@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.3';
+const VERSION = '1.4.4';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -706,6 +706,7 @@ function ecranVerif(m) {
        : `<div class="ver-ph ver-vide"><div class="ver-ic">▮▮▮</div><div>Scannez un article<br>ou tapez son nom</div></div>`}
    <div class="ver-px">${p ? `<label class="ver-b"><small>Prix d’achat ✎</small><input id="vA" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—" value="${+p.prix > 0 ? f3(+p.prix) : ''}"></label><label class="ver-b v"><small>Prix de vente ✎</small><input id="vV" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—" value="${vt > 0 ? f3(vt) : ''}"></label>`
        : `<div class="ver-b"><small>Prix d’achat</small><b>—</b></div><div class="ver-b v off"><small>Prix de vente</small><b>—</b></div>`}</div>
+   ${p ? `<div class="ver-ct"><label class="ver-c"><small>Pièces par carton</small><input id="vCt" class="nb" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="${+p.carton > 0 ? esc(String(p.carton)) : ''}"></label><label class="ver-c"><small>Prix d’achat du carton</small><input id="vCtP" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,000" value="${+p.carton > 0 && +p.prix > 0 ? f3(r3(+p.prix * +p.carton)) : ''}"></label></div><div class="ver-cth" id="vCtH"></div>` : ''}
    <div class="ver-bt"><button class="btn" data-act="verclr" ${p ? '' : 'disabled'}>✕ Vider</button><button class="btn ver-mod" id="vOk" data-act="verok" ${p ? '' : 'disabled'}>${ic('check', 22, '#fff')}Valider</button></div>`;
   const q = $('vQ'), ac = $('vAc');
   let tV = 0; const sug = v => { const r = chercher(v, '', 100); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produit${r.total > 1 ? 's' : ''}</div>` : '') + r.res.map(x => `<button data-act="versel" data-id="${esc(idA(x))}">${vign(x)}<span class="tx"><span class="n">${surligner(x.nom, v)}</span><span class="d">${pv(x) > 0 ? f3(pv(x)) + ' vente' : f3(x.prix) + ' achat'}</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); };
@@ -715,19 +716,32 @@ function ecranVerif(m) {
   if (!p) setTimeout(() => { if (R.r === 'verif' && document.activeElement !== q) q.focus(); }, 80);
   /* 1.2.9 : on touche un prix pour le modifier, puis Valider (ou ✓ du clavier) l'envoie au magasin */
   [['vA', +((p || {}).prix) || 0], ['vV', vt]].forEach(([id, v0]) => { const x = $(id); if (!x) return;
-    const chg = () => { const a = $('vA'), b = $('vV'), d = s => r3(num(s.value) || 0); const ok = $('vOk'); if (ok) ok.classList.toggle('chg', d(a) !== r3(+p.prix || 0) || d(b) !== r3(vt)); };
+    const chg = () => { const a = $('vA'), b = $('vV'), d = s => r3(num(s.value) || 0); const ok = $('vOk'); if (ok) ok.classList.toggle('chg', d(a) !== r3(+p.prix || 0) || d(b) !== r3(vt) || (parseInt(($('vCt') || {}).value, 10) || 0) !== (parseInt(p.carton, 10) || 0)); };
     x.addEventListener('focus', () => { document.body.classList.add('kpkb'); setTimeout(() => { const r = x.closest('.ver-px'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); x.closest('.ver-b').classList.add('ed'); x.dataset.old = x.value; x.placeholder = x.value || '—'; x.value = ''; }); /* l'ancien prix reste visible en gris ; on tape directement le nouveau */
-    x.addEventListener('blur', () => { x.closest('.ver-b').classList.remove('ed'); if (!x.value.trim()) { x.value = x.dataset.old || ''; x.placeholder = '—'; } setTimeout(() => { if (!document.activeElement || !/^v[AV]$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); const n = num(x.value); if (x.value.trim() && isFinite(n) && n >= 0) x.value = f3(r3(n)); });
+    x.addEventListener('blur', () => { x.closest('.ver-b').classList.remove('ed'); if (!x.value.trim()) { x.value = x.dataset.old || ''; x.placeholder = '—'; } setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); const n = num(x.value); if (x.value.trim() && isFinite(n) && n >= 0) x.value = f3(r3(n)); });
     x.addEventListener('input', chg);
     x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verifValider(); } }); });
+  /* 1.4.4 : prix d'achat du carton → prix d'achat d'une pièce calculé tout seul */
+  { const C = $('vCtP'), U = $('vCt'), A = $('vA'), H = $('vCtH'); if (C && U && A) {
+    const aide = () => { const n = parseInt(U.value, 10) || 0, a = num(A.value || A.placeholder), c = num(C.value); H.textContent = n > 0 && a > 0 && C.value.trim() ? '= ' + f3(a) + ' DT la pièce (' + n + ' pièces)' : (c > 0 && !(n > 0) ? 'Indiquez les pièces par carton' : ''); };
+    const ok = () => { const b = $('vOk'); if (b) b.classList.toggle('chg', r3(num(A.value || A.dataset.old || '') || 0) !== r3(+p.prix || 0) || (parseInt(U.value, 10) || 0) !== (parseInt(p.carton, 10) || 0)); };
+    const calc = () => { const n = parseInt(U.value, 10) || 0, c = num(C.value); if (c > 0 && n > 0) { A.value = f3(r3(c / n)); A.dataset.old = A.value; } aide(); ok(); };
+    C.addEventListener('input', calc); U.addEventListener('input', () => { U.value = U.value.replace(/\D/g, '').slice(0, 4); if (C.value.trim()) calc(); else { aide(); ok(); } });
+    A.addEventListener('input', () => { const n = parseInt(U.value, 10) || 0, a = num(A.value); if (n > 0 && a > 0) C.value = f3(r3(a * n)); aide(); });
+    [U, C].forEach(x => { x.addEventListener('focus', () => { document.body.classList.add('kpkb'); x.select(); setTimeout(() => { const r = x.closest('.ver-ct'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); });
+      x.addEventListener('blur', () => { setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); if (x === C) { const n = num(C.value); if (C.value.trim() && isFinite(n) && n >= 0) C.value = f3(r3(n)); } });
+      x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (x === U) C.focus(); else verifValider(); } }); });
+    aide(); } }
 }
 function verifValider() { const p = VER.id ? trouverId(VER.id) : null, a = $('vA'), b = $('vV'); if (!p || !a || !b) return;
   const lire = el => { const s = el.value.trim(); if (!s) return null; const n = num(s); return isFinite(n) && n >= 0 && n <= 1e6 ? r3(n) : NaN; };
   const na = lire(a), nv = lire(b); if (Number.isNaN(na)) { toast('Prix d’achat invalide'); a.focus(); return; } if (Number.isNaN(nv)) { toast('Prix de vente invalide'); b.focus(); return; }
-  const ca = na !== null && na !== r3(+p.prix || 0), cv = nv !== null && nv !== r3(pv(p)); if (!ca && !cv) { toast('Aucun prix changé'); return; }
-  if (ca) { const q = Object.assign({}, p, { prix: na }); if (!envoyer({ liste: [q] }, p.nom + ' · achat', [{ av: f3(p.prix), ap: f3(na) }])) return; }
+  const nC = $('vCt') ? (parseInt($('vCt').value, 10) || 0) : (parseInt(p.carton, 10) || 0), cc = nC !== (parseInt(p.carton, 10) || 0);
+  const ca = na !== null && na !== r3(+p.prix || 0), cv = nv !== null && nv !== r3(pv(p)); if (!ca && !cv && !cc) { toast('Aucun prix changé'); return; }
+  if (ca || cc) { const q = Object.assign({}, p, ca ? { prix: na } : {}, { carton: nC }); const det = []; if (ca) det.push({ av: f3(p.prix), ap: f3(na) }); if (cc) det.push({ ap: nC > 0 ? 'Carton de ' + nC : 'Sans carton' });
+    if (!envoyer({ liste: [q] }, p.nom + (ca ? ' · achat' : ' · carton'), det)) return; }
   if (cv) { const e = Object.assign({ poids: false, codes: [], cat: '' }, ex(p), { pv: nv }); if (!envoyer({ extra: { [cleA(p)]: e } }, p.nom + ' · vente', [{ av: pv(p) ? f3(pv(p)) : '—', ap: f3(nv) }])) return; }
-  bip(); toast((ca && cv ? 'Prix d’achat et de vente enregistrés' : ca ? 'Prix d’achat enregistré : ' + f3(na) : 'Prix de vente enregistré : ' + f3(nv)) + ' → envoyé au magasin');
+  bip(); toast((ca && cv ? 'Prix d’achat et de vente enregistrés' : ca ? 'Prix d’achat enregistré : ' + f3(na) : cv ? 'Prix de vente enregistré : ' + f3(nv) : 'Carton enregistré') + ' → envoyé au magasin');
   const a2 = document.activeElement; if (a2 && a2.blur) a2.blur(); document.body.classList.remove('kpkb'); VER = { id: null }; rendre(); } /* après Valider, l'écran se vide : prêt pour l'article suivant */
 function verifMontrer(p, q) { VER = { id: idA(p), q: q || p.nom }; bip(); const a = document.activeElement; if (a && a.blur) a.blur(); rendre(); }
 function verifCode(v) { const p = parCode(v) || (/^\d{4,}$/.test(v) ? null : (() => { const r = chercher(v, '', 2); return r.total === 1 ? r.res[0] : null; })());

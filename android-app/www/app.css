@@ -355,3 +355,11 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 .lien-codes{border:0;background:none;padding:2px 2px;display:flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;color:var(--v);text-align:left}
 .lien-codes b{font-size:12px}
 .codes-b{display:flex;flex-direction:column;gap:8px;margin-top:6px}.codes-b[hidden]{display:none}
+
+/* 1.4.4 : Vérificateur — ligne du carton */
+.ver-ct{display:flex;gap:10px}
+.ver-c{flex:1;border-radius:14px;padding:7px 12px;background:var(--w);border:1px solid var(--b);display:flex;flex-direction:column;gap:2px}
+.ver-c small{font-size:11px;font-weight:800;color:var(--s);text-transform:uppercase;letter-spacing:.4px}
+.ver-c input{border:0;background:transparent;outline:0;font-size:20px;font-weight:800;text-align:right;color:var(--t);width:100%;padding:0;font-variant-numeric:tabular-nums}
+.ver-cth{font-size:13px;font-weight:700;color:var(--v);margin-top:-4px;min-height:0}
+.ver-cth:empty{display:none}
