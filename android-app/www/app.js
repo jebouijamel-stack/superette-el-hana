@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.4';
+const VERSION = '1.4.6';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -706,7 +706,7 @@ function ecranVerif(m) {
        : `<div class="ver-ph ver-vide"><div class="ver-ic">▮▮▮</div><div>Scannez un article<br>ou tapez son nom</div></div>`}
    <div class="ver-px">${p ? `<label class="ver-b"><small>Prix d’achat ✎</small><input id="vA" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—" value="${+p.prix > 0 ? f3(+p.prix) : ''}"></label><label class="ver-b v"><small>Prix de vente ✎</small><input id="vV" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—" value="${vt > 0 ? f3(vt) : ''}"></label>`
        : `<div class="ver-b"><small>Prix d’achat</small><b>—</b></div><div class="ver-b v off"><small>Prix de vente</small><b>—</b></div>`}</div>
-   ${p ? `<div class="ver-ct"><label class="ver-c"><small>Pièces par carton</small><input id="vCt" class="nb" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="${+p.carton > 0 ? esc(String(p.carton)) : ''}"></label><label class="ver-c"><small>Prix d’achat du carton</small><input id="vCtP" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,000" value="${+p.carton > 0 && +p.prix > 0 ? f3(r3(+p.prix * +p.carton)) : ''}"></label></div><div class="ver-cth" id="vCtH"></div>` : ''}
+   ${p ? `<div class="ver-ct"><label class="ver-c"><small>Pièces par carton</small><input id="vCt" class="nb" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="${+p.carton > 0 ? esc(String(p.carton)) : ''}"></label><label class="ver-c"><small>Prix d’achat du carton</small><input id="vCtP" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,000" value="${+p.carton > 0 && +p.prix > 0 ? f3(r3(+p.prix * +p.carton)) : ''}"></label></div><div class="ver-cth" id="vCtH"></div><div class="ver-ct"><label class="ver-c"><small>Marge de bénéfice (%)</small><input id="vM" class="nb" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="30" value="${+p.prix > 0 && vt > 0 ? String(Math.round((vt - p.prix) / p.prix * 1000) / 10).replace('.', ',') : MARGE_DEF}"></label><div class="ver-c ver-bn"><small>Bénéfice</small><b id="vBn">${+p.prix > 0 && vt > 0 ? f3(vt - p.prix) : '—'}</b></div></div><div class="ver-cth" id="vMgH"></div>` : ''}
    <div class="ver-bt"><button class="btn" data-act="verclr" ${p ? '' : 'disabled'}>✕ Vider</button><button class="btn ver-mod" id="vOk" data-act="verok" ${p ? '' : 'disabled'}>${ic('check', 22, '#fff')}Valider</button></div>`;
   const q = $('vQ'), ac = $('vAc');
   let tV = 0; const sug = v => { const r = chercher(v, '', 100); ac.innerHTML = (r.total > 1 ? `<div class="ac-n">${r.total} produit${r.total > 1 ? 's' : ''}</div>` : '') + r.res.map(x => `<button data-act="versel" data-id="${esc(idA(x))}">${vign(x)}<span class="tx"><span class="n">${surligner(x.nom, v)}</span><span class="d">${pv(x) > 0 ? f3(pv(x)) + ' vente' : f3(x.prix) + ' achat'}</span></span></button>`).join('') || `<div class="empty">Rien trouvé pour « ${esc(v)} »</div>`; ac.hidden = false; vignettes(ac); };
@@ -718,18 +718,32 @@ function ecranVerif(m) {
   [['vA', +((p || {}).prix) || 0], ['vV', vt]].forEach(([id, v0]) => { const x = $(id); if (!x) return;
     const chg = () => { const a = $('vA'), b = $('vV'), d = s => r3(num(s.value) || 0); const ok = $('vOk'); if (ok) ok.classList.toggle('chg', d(a) !== r3(+p.prix || 0) || d(b) !== r3(vt) || (parseInt(($('vCt') || {}).value, 10) || 0) !== (parseInt(p.carton, 10) || 0)); };
     x.addEventListener('focus', () => { document.body.classList.add('kpkb'); setTimeout(() => { const r = x.closest('.ver-px'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); x.closest('.ver-b').classList.add('ed'); x.dataset.old = x.value; x.placeholder = x.value || '—'; x.value = ''; }); /* l'ancien prix reste visible en gris ; on tape directement le nouveau */
-    x.addEventListener('blur', () => { x.closest('.ver-b').classList.remove('ed'); if (!x.value.trim()) { x.value = x.dataset.old || ''; x.placeholder = '—'; } setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); const n = num(x.value); if (x.value.trim() && isFinite(n) && n >= 0) x.value = f3(r3(n)); });
+    x.addEventListener('blur', () => { x.closest('.ver-b').classList.remove('ed'); if (!x.value.trim()) { x.value = x.dataset.old || ''; x.placeholder = '—'; } setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP|M)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); const n = num(x.value); if (x.value.trim() && isFinite(n) && n >= 0) x.value = f3(r3(n)); });
     x.addEventListener('input', chg);
     x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verifValider(); } }); });
+  /* 1.4.6 : marge de bénéfice modifiable — prix d'achat tapé → prix de vente = achat + marge (30 % par défaut), arrondi ; on peut ensuite le changer */
+  let vT = false, mT = false; const lireV = () => { const V = $('vV'); return num(V.value || V.dataset.old || V.placeholder); }, lireA = () => { const A = $('vA'); return num(A.value || A.dataset.old || A.placeholder); };
+  const bn = () => { const B = $('vBn'); if (!B) return; const a = lireA(), v = lireV(); B.textContent = a > 0 && v > 0 ? f3(v - a) : '—'; };
+  const autoV = () => { const A = $('vA'), V = $('vV'), M = $('vM'), H = $('vMgH'); if (!p || !A || !V || !M || vT) return; const a = num(A.value || A.dataset.old); if (!(a > 0)) return;
+    let m = num(M.value); if (!mT || !isFinite(m)) { m = MARGE_DEF; M.value = String(m); }
+    V.value = f3(versHaut(a * (1 + m / 100), arrDe(VER.id))); V.dataset.old = V.value; if (H) H.textContent = 'Prix de vente calculé avec ' + String(m).replace('.', ',') + ' % de marge — vous pouvez le changer';
+    bn(); const ok = $('vOk'); if (ok) ok.classList.add('chg'); };
+  if ($('vM')) { const M = $('vM');
+    $('vA').addEventListener('input', autoV);
+    $('vV').addEventListener('input', e => { if (!e.isTrusted) return; vT = true; const H = $('vMgH'); if (H) H.textContent = ''; const a = lireA(), v = num($('vV').value); if (a > 0 && v > 0) M.value = String(Math.round((v - a) / a * 1000) / 10).replace('.', ','); bn(); });
+    M.addEventListener('input', () => { mT = true; vT = false; autoV(); });
+    M.addEventListener('focus', () => { document.body.classList.add('kpkb'); M.select(); setTimeout(() => { const r = M.closest('.ver-ct'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); });
+    M.addEventListener('blur', () => { setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP|M)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); });
+    M.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verifValider(); } }); }
   /* 1.4.4 : prix d'achat du carton → prix d'achat d'une pièce calculé tout seul */
   { const C = $('vCtP'), U = $('vCt'), A = $('vA'), H = $('vCtH'); if (C && U && A) {
     const aide = () => { const n = parseInt(U.value, 10) || 0, a = num(A.value || A.placeholder), c = num(C.value); H.textContent = n > 0 && a > 0 && C.value.trim() ? '= ' + f3(a) + ' DT la pièce (' + n + ' pièces)' : (c > 0 && !(n > 0) ? 'Indiquez les pièces par carton' : ''); };
     const ok = () => { const b = $('vOk'); if (b) b.classList.toggle('chg', r3(num(A.value || A.dataset.old || '') || 0) !== r3(+p.prix || 0) || (parseInt(U.value, 10) || 0) !== (parseInt(p.carton, 10) || 0)); };
-    const calc = () => { const n = parseInt(U.value, 10) || 0, c = num(C.value); if (c > 0 && n > 0) { A.value = f3(r3(c / n)); A.dataset.old = A.value; } aide(); ok(); };
+    const calc = () => { const n = parseInt(U.value, 10) || 0, c = num(C.value); if (c > 0 && n > 0) { A.value = f3(r3(c / n)); A.dataset.old = A.value; autoV(); } aide(); ok(); };
     C.addEventListener('input', calc); U.addEventListener('input', () => { U.value = U.value.replace(/\D/g, '').slice(0, 4); if (C.value.trim()) calc(); else { aide(); ok(); } });
     A.addEventListener('input', () => { const n = parseInt(U.value, 10) || 0, a = num(A.value); if (n > 0 && a > 0) C.value = f3(r3(a * n)); aide(); });
     [U, C].forEach(x => { x.addEventListener('focus', () => { document.body.classList.add('kpkb'); x.select(); setTimeout(() => { const r = x.closest('.ver-ct'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); });
-      x.addEventListener('blur', () => { setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); if (x === C) { const n = num(C.value); if (C.value.trim() && isFinite(n) && n >= 0) C.value = f3(r3(n)); } });
+      x.addEventListener('blur', () => { setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP|M)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); if (x === C) { const n = num(C.value); if (C.value.trim() && isFinite(n) && n >= 0) C.value = f3(r3(n)); } });
       x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (x === U) C.focus(); else verifValider(); } }); });
     aide(); } }
 }
@@ -868,7 +882,7 @@ function ecranPrix(m) {
   pm.addEventListener('input', () => { const m = num(pm.value); if (isFinite(m)) PRIX.marge(m); });
   np.addEventListener('input', () => { ben(); majM(); }); np.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sauverPrix(); } }); ben(); majM();
 }
-let ARR = 0.05; const ARR_T = { 0.001: 'Aucun', 0.01: '0,010', 0.05: '0,050', 0.1: '0,100', 0.5: '0,500' };
+const MARGE_DEF = 30; let ARR = 0.05; const ARR_T = { 0.001: 'Aucun', 0.01: '0,010', 0.05: '0,050', 0.1: '0,100', 0.5: '0,500' };
 /* arrondi gardé pour chaque produit (0,050 par défaut) */
 const ARRP = LS.get('arrP', {}); const arrDe = id => (id && ARR_T[ARRP[id]]) ? ARRP[id] : 0.05;
 function garderArr(id, ancien) { if (!id) return; if (ancien && ancien !== id) delete ARRP[ancien]; if (ARR === 0.05) delete ARRP[id]; else ARRP[id] = ARR; LS.set('arrP', ARRP); }
@@ -921,8 +935,12 @@ function brancherForm(m) {
       { const n = parseInt(U.value, 10), x = num(A.value); if (C.value && n > 0 && x > 0) aide(x, n); } } }
   const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
   BROUILLON.marge = () => { const m = num(mg.value), a = num($('fAch').value); if (!isFinite(m) || !(a > 0)) return; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); k(); };
-  mg.addEventListener('input', () => BROUILLON.marge());
-  ['fAch', 'fVen'].forEach(i => $(i).addEventListener('input', () => { k(); majMg(); })); k(); majMg();
+  mg.addEventListener('input', () => { BROUILLON.mgT = true; BROUILLON.venT = false; BROUILLON.marge(); });
+  /* 1.4.5 : marge de 30 % par défaut — dès qu'on tape le prix d'achat, le prix de vente se calcule (modifiable ensuite) */
+  $('fAch').addEventListener('input', () => { if (BROUILLON.venT) return; const a = num($('fAch').value); if (!(a > 0)) return;
+    const m = BROUILLON.mgT && isFinite(num(mg.value)) ? num(mg.value) : MARGE_DEF; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); mg.value = String(m).replace('.', ','); });
+  $('fVen').addEventListener('input', e => { if (e.isTrusted) BROUILLON.venT = true; });
+  $('fAch').addEventListener('input', () => { k(); if (BROUILLON.venT) majMg(); }); $('fVen').addEventListener('input', () => { k(); majMg(); }); k(); majMg(); if (!mg.value) mg.value = String(MARGE_DEF);
   const sauf = BROUILLON.id ? trouverId(BROUILLON.id) : null;
   const vc = () => { const c = $('fCode').value.trim(), h = $('hCode'); $('lCode').classList.remove('err');
     if (!c) { h.className = 'hint'; h.textContent = 'Sans code-barres, l’article est reconnu par son nom.'; return true; }

@@ -363,3 +363,6 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 .ver-c input{border:0;background:transparent;outline:0;font-size:20px;font-weight:800;text-align:right;color:var(--t);width:100%;padding:0;font-variant-numeric:tabular-nums}
 .ver-cth{font-size:13px;font-weight:700;color:var(--v);margin-top:-4px;min-height:0}
 .ver-cth:empty{display:none}
+
+/* 1.4.6 : Vérificateur — marge et bénéfice */
+.ver-bn b{font-size:20px;font-weight:800;text-align:right;color:var(--v);font-variant-numeric:tabular-nums}
