@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.2';
+const VERSION = '1.4.3';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -882,13 +882,16 @@ function form(p, nouveau, pre) {
    <div class="grow" style="display:flex;flex-direction:column;gap:6px"><label class="fld"><span>Nom</span><span class="in"><input id="fNom" enterkeyhint="next" autocomplete="off" autocapitalize="words" value="${v(p ? p.nom : nomP)}" placeholder="Ex. : Air Fresh Nassim"></span></label><span class="hint" id="hNom">Majuscules mises automatiquement</span></div></div>
   <!-- 1.4.2 : prix en haut (champs les plus modifiés), codes-barres et catégorie ensuite -->
   <div class="row"><label class="fld gros"><span>Prix d’achat (DT)</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Prix de vente (DT)</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
+  <!-- 1.4.3 : prix d'achat du carton → prix d'achat d'une pièce calculé tout seul -->
+  <div class="row"><label class="fld"><span>Pièces par carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label><label class="fld"><span>Prix d’achat du carton</span><span class="in"><input class="nb" id="fCtP" inputmode="decimal" autocomplete="off" value="${p && p.prix > 0 && Number(p.carton) > 0 ? f3(r3(p.prix * Number(p.carton))) : ''}" placeholder="0,000"></span></label></div>
+  <span class="hint" id="hCtP"></span>
   <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge de bénéfice (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div></div>
   <div class="kpis" id="fK"></div>
   <label class="fld" id="lCode"><span>Code-barres</span><span class="in"><input id="fCode" inputmode="numeric" autocomplete="off" value="${v(p ? p.code : codeP)}" placeholder="Scanner ou saisir"><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" data-act="scancode" aria-label="Scanner">${ic('scan', 20)}</button></span></label>
   <span class="hint" id="hCode"></span>
   <div class="fld" style="margin-top:-4px"><button type="button" class="lien-codes" id="fCodesT" data-act="tgcodes"></button><div id="fCodesB" class="codes-b" hidden><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div></div>
   <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
-  <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label><label class="fld"><span>Pièces par carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label></div>
+  <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
   ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
 }
@@ -896,6 +899,12 @@ function brancherForm(m) {
   if (BROUILLON.photo) $('ph').innerHTML = `<img alt="" src="${BROUILLON.photo}">`;
   const k = () => { const a = num($('fAch').value), v = num($('fVen').value); const ok = isFinite(a) && isFinite(v) && a > 0 && v > 0;
     $('fK').innerHTML = `<div class="kpi v"><small>BÉNÉFICE</small><b>${ok ? f3(v - a) : '—'}</b></div><div class="kpi b"><small>MARGE DE BÉNÉFICE</small><b>${ok ? Math.round((v - a) / a * 1000) / 10 + ' %' : '— %'}</b></div>`.replace(/(\d)\.(\d) %/g, '$1,$2 %'); };
+  { /* 1.4.3 : carton */ const C = $('fCtP'), U = $('fCt'), A = $('fAch'), H = $('hCtP');
+    const aide = (x, n) => { if (H) H.textContent = x > 0 && n > 0 ? '= ' + f3(x) + ' DT la pièce (' + n + ' pièces)' : (num(C.value) > 0 && !(n > 0) ? 'Indiquez les pièces par carton' : ''); };
+    const calc = () => { const c = num(C.value), n = parseInt(U.value, 10); if (c > 0 && n > 0) { const x = r3(c / n); A.value = f3(x); A.dispatchEvent(new Event('input', { bubbles: true })); aide(x, n); } else aide(0, n); };
+    if (C && U && A) { C.addEventListener('input', calc); U.addEventListener('input', () => { if (C.value) calc(); else aide(0, 0); });
+      A.addEventListener('input', ev => { if (!ev.isTrusted) return; const n = parseInt(U.value, 10), x = num(A.value); if (n > 0 && x > 0) { C.value = f3(r3(x * n)); aide(x, n); } else if (C.value) { C.value = ''; aide(0, 0); } });
+      { const n = parseInt(U.value, 10), x = num(A.value); if (C.value && n > 0 && x > 0) aide(x, n); } } }
   const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
   BROUILLON.marge = () => { const m = num(mg.value), a = num($('fAch').value); if (!isFinite(m) || !(a > 0)) return; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); k(); };
   mg.addEventListener('input', () => BROUILLON.marge());
