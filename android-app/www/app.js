@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.8';
+const VERSION = '1.4.9';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -725,7 +725,7 @@ function ecranVerif(m) {
   let vT = false, mT = false; const lireV = () => { const V = $('vV'); return num(V.value || V.dataset.old || V.placeholder); }, lireA = () => { const A = $('vA'); return num(A.value || A.dataset.old || A.placeholder); };
   const bn = () => { const B = $('vBn'); if (!B) return; const a = lireA(), v = lireV(); B.textContent = a > 0 && v > 0 ? f3(v - a) : '—'; };
   const autoV = () => { const A = $('vA'), V = $('vV'), M = $('vM'), H = $('vMgH'); if (!p || !A || !V || !M || vT) return; const a = num(A.value || A.dataset.old); if (!(a > 0)) return;
-    let m = num(M.value); if (!mT || !isFinite(m)) { m = MARGE_DEF; M.value = String(m); }
+    let m = num(M.value); if (!mT) { m = MARGE_DEF; M.value = String(m); } else if (!isFinite(m)) return; /* 1.4.9 : marge effacée → le champ reste vide */
     V.value = f3(versHaut(a * (1 + m / 100), arrDe(VER.id))); V.dataset.old = V.value; if (H) H.textContent = 'Prix de vente calculé avec ' + String(m).replace('.', ',') + ' % de marge — vous pouvez le changer';
     bn(); const ok = $('vOk'); if (ok) ok.classList.add('chg'); };
   if ($('vM')) { const M = $('vM');
@@ -733,7 +733,7 @@ function ecranVerif(m) {
     $('vV').addEventListener('input', e => { if (!e.isTrusted) return; vT = true; const H = $('vMgH'); if (H) H.textContent = ''; const a = lireA(), v = num($('vV').value); if (a > 0 && v > 0) M.value = String(Math.round((v - a) / a * 1000) / 10).replace('.', ','); bn(); });
     M.addEventListener('input', () => { mT = true; vT = false; autoV(); });
     M.addEventListener('focus', () => { document.body.classList.add('kpkb'); M.select(); setTimeout(() => { const r = M.closest('.ver-ct'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); });
-    M.addEventListener('blur', () => { setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP|M)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); });
+    M.addEventListener('blur', () => { if (!M.value.trim()) { const a = lireA(), v = lireV(); M.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : String(MARGE_DEF); mT = false; } setTimeout(() => { if (!document.activeElement || !/^v(A|V|Ct|CtP|M)$/.test(document.activeElement.id)) document.body.classList.remove('kpkb'); }, 60); });
     M.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verifValider(); } }); }
   /* 1.4.4 : prix d'achat du carton → prix d'achat d'une pièce calculé tout seul */
   { const C = $('vCtP'), U = $('vCt'), A = $('vA'), H = $('vCtH'); if (C && U && A) {
@@ -934,6 +934,7 @@ function brancherForm(m) {
   const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
   BROUILLON.marge = () => { const m = num(mg.value), a = num($('fAch').value); if (!isFinite(m) || !(a > 0)) return; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); k(); };
   mg.addEventListener('input', () => { BROUILLON.mgT = true; BROUILLON.venT = false; BROUILLON.marge(); });
+  mg.addEventListener('blur', () => { if (!mg.value.trim()) { BROUILLON.mgT = false; setTimeout(() => { majMg(); if (!mg.value) mg.value = String(MARGE_DEF); }, 0); } });
   /* 1.4.5 : marge de 30 % par défaut — dès qu'on tape le prix d'achat, le prix de vente se calcule (modifiable ensuite) */
   $('fAch').addEventListener('input', () => { if (BROUILLON.venT) return; const a = num($('fAch').value); if (!(a > 0)) return;
     const m = BROUILLON.mgT && isFinite(num(mg.value)) ? num(mg.value) : MARGE_DEF; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); mg.value = String(m).replace('.', ','); });
