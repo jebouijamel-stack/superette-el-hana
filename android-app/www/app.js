@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.7';
+const VERSION = '1.4.8';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1280,3 +1280,10 @@ purgerHier(); route(); recalculer(); rendre(); planifier();
 if (CFG) synchro();
 setTimeout(() => { const t = LS.get('majT', 0); if (Date.now() - t > 6 * 3600e3) { LS.set('majT', Date.now()); verifierMaj(false); } }, 4000);
 window.__eh = { get L() { return L; }, get X() { return X; }, get OUT() { return OUT; }, get SENT() { return SENT; }, get INV() { return INV; }, synchro, chercher, relier, recalculer };
+
+/* 1.4.8 : comme au PC — en touchant un champ de prix, de marge, de carton ou de quantité, le nombre est sélectionné : on tape directement le nouveau (pas pour les codes-barres ni la recherche) */
+(function () {
+  const ex = /code|rech|search|scan|cherch|^q$|^tq$/i;
+  const ok = x => x && x.tagName === 'INPUT' && !x.readOnly && !x.disabled && (x.type === 'number' || ((x.type === 'text' || x.type === '' || x.type === 'tel') && /^(decimal|numeric)$/.test(x.inputMode || x.getAttribute('inputmode') || ''))) && !ex.test(x.id || '') && !ex.test(x.name || '');
+  document.addEventListener('focusin', e => { const x = e.target; if (!ok(x)) return; const sel = () => { try { if (document.activeElement === x && x.value) x.select(); } catch (_) {} }; sel(); setTimeout(sel, 30); setTimeout(sel, 160); }, true);
+})();
