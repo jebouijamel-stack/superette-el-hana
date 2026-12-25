@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.9';
+const VERSION = '1.4.10';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -854,34 +854,6 @@ async function scanPour(but) {
   else if (but === 'inv') ajouterInv(p);
   else aller('fiche/' + encodeURIComponent(idA(p)));
 }
-function ecranPrix(m) {
-  entete('Changer un prix', 'Scannez, tapez le nouveau prix, c’est envoyé');
-  const p = R.a ? trouverId(R.a) : null;
-  if (!PRIX || PRIX.id !== R.a) PRIX = { id: R.a, type: 'achat' };
-  if (!p) { m.innerHTML = `<button class="big vert" data-act="scanprix"><span class="i">${ic('scan', 28, '#fff')}</span><span class="grow"><b>Scanner l’article</b><small>Visez le code-barres avec la caméra</small></span></button>
-    <a class="search" href="#recherche" data-act="cible" data-c="prix">${ic('search', 20)}Pas de code-barres ? Chercher par nom</a>
-    <div class="info">${ic('tag', 18)}<span>Vous pouvez changer le <b>prix d’achat</b> ou le <b>prix de vente</b>. Le PC magasin reçoit le nouveau prix en moins d’une minute.</span></div>`; return; }
-  const ach = Number(p.prix) || 0, ven = pv(p), act = PRIX.type === 'achat' ? ach : ven;
-  m.innerHTML = `<section class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
-   <div class="row">${vign(p)}<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:18px">${esc(p.nom)}</div><div style="font-size:13px;color:var(--s)">${esc(cat(p) || 'Sans catégorie')}${p.code ? ' · ' + esc(p.code) : ''}</div></div><a href="${ARTICLE(p)}" style="font-size:14px;font-weight:700">Fiche</a></div>
-   <div class="seg"><button data-act="ptype" data-t="achat" class="${PRIX.type === 'achat' ? 'on' : ''}">Prix d’achat</button><button data-act="ptype" data-t="vente" class="${PRIX.type === 'vente' ? 'on' : ''}">Prix de vente</button></div>
-   <div class="row" style="align-items:stretch"><div class="kpi w" style="flex:1"><small>PRIX ACTUEL</small><b style="font-size:21.5px;color:var(--s)">${act ? f3(act) : '—'}</b></div>
-    <label class="kpi" style="flex:1.4;background:var(--w);border:2px solid var(--v)"><small style="color:var(--vf)">NOUVEAU PRIX (DT)</small><input class="nb" id="np" inputmode="decimal" autocomplete="off" value="${act ? f3(act) : ''}" style="width:100%;border:0;outline:0;background:none;font-size:27.5px;font-weight:800;color:var(--f);padding:0" autofocus></label></div>
-   <div class="row" style="align-items:flex-end"><label class="fld"><span>Marge (%)</span><span class="in"><input id="pm" class="nb" inputmode="decimal" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('parr', ARR_T[ARR], 'parr')}</div></div>
-   <div class="row" style="gap:6px;margin-top:-2px">${[20, 25, 30, 35, 40].map(x => `<button class="chip" style="flex:1;padding:0 4px" data-act="pmq" data-m="${x}">${x} %</button>`).join('')}</div>
-   <div class="row" style="justify-content:space-between;font-size:14px;color:var(--s)" id="pben"></div></section>
-   <button class="btn ok w" style="height:58px;font-size:18px" data-act="psave">Enregistrer et envoyer au magasin</button>
-   <button class="btn w" data-act="scanprix">${ic('scan', 20)}Scanner l’article suivant</button>`;
-  const np = $('np'), ben = () => { const n = num(np.value), a = PRIX.type === 'achat' ? n : ach, v = PRIX.type === 'vente' ? n : ven;
-    $('pben').innerHTML = PRIX.type === 'vente' ? `<span>Prix d’achat : ${f3(ach)}</span><b style="color:${v - a >= 0 ? 'var(--vf)' : 'var(--r)'}">Bénéfice : ${isFinite(v) && v ? f3(v - a) : '—'}</b>` : `<span>Prix de vente : ${ven ? f3(ven) : '—'}</span><b style="color:${ven - a >= 0 ? 'var(--vf)' : 'var(--r)'}">Bénéfice : ${ven && isFinite(a) ? f3(ven - a) : '—'}</b>`; };
-  const pm = $('pm'), margeDe = () => { const n = num(np.value); if (PRIX.type === 'vente') return ach > 0 && n > 0 ? (n - ach) / ach * 100 : NaN; return n > 0 && ven > 0 ? (ven - n) / n * 100 : NaN; };
-  const majM = () => { const g = margeDe(); pm.value = isFinite(g) ? String(Math.round(g * 10) / 10).replace('.', ',') : ''; };
-  PRIX.marge = m => { if (!isFinite(m)) return; if (PRIX.type === 'vente') { if (!(ach > 0)) { toast('Prix d’achat inconnu : impossible de calculer avec la marge'); return; } np.value = f3(versHaut(ach * (1 + m / 100), ARR)); }
-    else { if (!(ven > 0)) { toast('Prix de vente inconnu'); return; } np.value = f3(versHaut(ven / (1 + m / 100), ARR)); } ben(); };
-  PRIX.arrondir = () => { const n = num(np.value); if (n > 0) { np.value = f3(versHaut(n, ARR)); ben(); majM(); } };
-  pm.addEventListener('input', () => { const m = num(pm.value); if (isFinite(m)) PRIX.marge(m); });
-  np.addEventListener('input', () => { ben(); majM(); }); np.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sauverPrix(); } }); ben(); majM();
-}
 const MARGE_DEF = 30; let ARR = 0.05; const ARR_T = { 0.001: 'Aucun', 0.01: '0,010', 0.05: '0,050', 0.1: '0,100', 0.5: '0,500' };
 /* arrondi gardé pour chaque produit (0,050 par défaut) */
 const ARRP = LS.get('arrP', {}); const arrDe = id => (id && ARR_T[ARRP[id]]) ? ARRP[id] : 0.05;
@@ -934,7 +906,7 @@ function brancherForm(m) {
   const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
   BROUILLON.marge = () => { const m = num(mg.value), a = num($('fAch').value); if (!isFinite(m) || !(a > 0)) return; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); k(); };
   mg.addEventListener('input', () => { BROUILLON.mgT = true; BROUILLON.venT = false; BROUILLON.marge(); });
-  mg.addEventListener('blur', () => { if (!mg.value.trim()) { BROUILLON.mgT = false; setTimeout(() => { majMg(); if (!mg.value) mg.value = String(MARGE_DEF); }, 0); } });
+  mg.addEventListener('blur', () => { if (!mg.value.trim()) { BROUILLON.mgT = false; setTimeout(() => { if (!mg.isConnected || !$('fAch')) return; majMg(); if (!mg.value) mg.value = String(MARGE_DEF); }, 0); } });
   /* 1.4.5 : marge de 30 % par défaut — dès qu'on tape le prix d'achat, le prix de vente se calcule (modifiable ensuite) */
   $('fAch').addEventListener('input', () => { if (BROUILLON.venT) return; const a = num($('fAch').value); if (!(a > 0)) return;
     const m = BROUILLON.mgT && isFinite(num(mg.value)) ? num(mg.value) : MARGE_DEF; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); mg.value = String(m).replace('.', ','); });
