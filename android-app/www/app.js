@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.11';
+const VERSION = '1.4.12';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -799,7 +799,7 @@ function ligneArticle(p, q, actions) {
   ${actions ? `<span style="display:flex;flex-direction:column;gap:6px"><button class="mini o" style="width:40px;height:40px" data-act="invadd" data-id="${esc(idA(p))}" aria-label="Ajouter à l’inventaire">${ic('box', 20)}</button></span>` : ''}</div>`;
 }
 /* carte d'article de la liste des prix (même présentation que sur le PC) */
-const pluriel = (u, n) => (n > 1 && !/[sxz]$/i.test(u) ? u.replace(/^(\S+)/, '$1s') : u);
+const pluriel = (u, n) => (n > 1 && /^\S+ (de |d')/.test(u) ? u.replace(/^(\S+?)(?<![sxz])(?= )/i, '$1s') : n > 1 && !/[sxz]$/i.test(u) ? u.replace(/^(\S+)/, '$1s') : u);
 function carteArticle(p) {
   const cs = codesOf(p), ct = Number(p.carton) || 0, l = initiales(p.nom).slice(0, 1);
   return `<a class="ca" href="${ARTICLE(p)}"><span class="ca-th"${p.pid ? ` data-ph="${esc(p.pid)}"` : ''}>${l}</span>
@@ -816,7 +816,7 @@ function choisir(titre, opts, cb) {
     b.querySelector('[data-x]').onclick = () => fermer(); });
 }
 /* 1.4.11 : liste « Nature » (la même que sur le PC) */
-const NATURES = [['paquet'], ['sachet'], ['sac'], ['stick'], ['dosette'], ['rouleau'], ['boîte'], ['canette'], ['bocal'], ['pot'], ['barquette'], ['gobelet'], ['tube'], ['bidon'], ['bouteille'], ['vaporisateur'], ['pièce'], ['unité'], ['pack'], ['fardeau'], ['carton'], ['caisse'], ['plateau'], ['tranche'], ['kg', 'kilogramme (kg)'], ['g', 'gramme (g)']];
+const NATURES = [['paquet'], ['sachet'], ['sac'], ['stick'], ['dosette'], ['rouleau'], ['boîte'], ['canette'], ['bocal'], ['pot'], ['barquette'], ['gobelet'], ['tube'], ['bidon'], ['bouteille'], ['vaporisateur'], ['pièce'], ['unité'], ['pack'], ['fardeau'], ['carton'], ['caisse'], ['plateau'], ['tranche'], ['kg', 'kilogramme (kg)'], ['g', 'gramme (g)'], ['brique'], ['flacon'], ['tablette'], ['barre'], ['blister'], ['plaquette'], ["boîte d'œufs"], ['paquet de cigarettes']];
 const natT = u => { if (!u) return ''; const n = NATURES.find(x => x[0] === u); return n ? (n[1] || n[0]) : u; };
 const btnListe = (id, txt, act) => `<button type="button" class="dd" id="${id}" data-act="${act}"><span>${esc(txt)}</span>${ic('down', 22)}</button>`;
 function ecranArticles(m) {
