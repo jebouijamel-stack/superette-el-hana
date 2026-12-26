@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.10';
+const VERSION = '1.4.11';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -815,6 +815,9 @@ function choisir(titre, opts, cb) {
     L0.addEventListener('click', e => { const x = e.target.closest('[data-i]'); if (!x) return; const o = opts[+x.dataset.i]; fermer(); setTimeout(() => cb(o.v), 30); });
     b.querySelector('[data-x]').onclick = () => fermer(); });
 }
+/* 1.4.11 : liste « Nature » (la même que sur le PC) */
+const NATURES = [['paquet'], ['sachet'], ['sac'], ['stick'], ['dosette'], ['rouleau'], ['boîte'], ['canette'], ['bocal'], ['pot'], ['barquette'], ['gobelet'], ['tube'], ['bidon'], ['bouteille'], ['vaporisateur'], ['pièce'], ['unité'], ['pack'], ['fardeau'], ['carton'], ['caisse'], ['plateau'], ['tranche'], ['kg', 'kilogramme (kg)'], ['g', 'gramme (g)']];
+const natT = u => { if (!u) return ''; const n = NATURES.find(x => x[0] === u); return n ? (n[1] || n[0]) : u; };
 const btnListe = (id, txt, act) => `<button type="button" class="dd" id="${id}" data-act="${act}"><span>${esc(txt)}</span>${ic('down', 22)}</button>`;
 function ecranArticles(m) {
   entete('Liste des produits', L.length.toLocaleString('fr-FR') + ' articles');
@@ -876,6 +879,7 @@ function form(p, nouveau, pre) {
   const garde = BROUILLON && BROUILLON.id === id0 && BROUILLON.route === location.hash ? BROUILLON : null;
   ARR = garde ? garde.arr : arrDe(id0);
   BROUILLON = { id: id0, route: location.hash, arr: ARR, photo: garde ? garde.photo : null, codes: p ? codesOf(p).filter(c => c !== p.code) : [] };
+  if (p && p.pid) { const B = BROUILLON; PH.get(p.pid).then(d => { if (d) B.photo0 = d; }).catch(() => {}); }
   const v = (x, d) => esc(x == null ? d || '' : x);
   const nomP = pre && pre.nom || '', codeP = pre && pre.code || '';
   return `<div class="row" style="align-items:flex-start"><button type="button" class="photo" data-act="photo" id="ph" aria-label="Photo"${p && p.pid ? ` data-ph="${esc(p.pid)}"` : ''}>${ic('cam', 26)}Photo</button>
@@ -884,12 +888,11 @@ function form(p, nouveau, pre) {
   <label class="fld" id="lCode"><span>Code-barres</span><span class="in"><input id="fCode" inputmode="numeric" autocomplete="off" value="${v(p ? p.code : codeP)}" placeholder="Scanner ou saisir"><button type="button" class="mini b" style="width:40px;height:40px;border-radius:10px;margin-right:-6px" data-act="scancode" aria-label="Scanner">${ic('scan', 20)}</button></span></label>
   <span class="hint" id="hCode"></span>
   <div class="fld" style="margin-top:-4px"><button type="button" class="lien-codes" id="fCodesT" data-act="tgcodes"></button><div id="fCodesB" class="codes-b" hidden><div class="list" id="fCodes"></div><button type="button" class="btn w" data-act="addcode">${ic('plus', 20)}Ajouter un code-barres</button></div></div>
-  <div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div>
+  <div class="nat2"><div class="fld"><span>Catégorie</span><input type="hidden" id="fCat" value="${v(e.cat)}">${btnListe('fCatB', e.cat || 'Choisir une catégorie', 'fcat')}</div><div class="fld"><span>Nature</span><input type="hidden" id="fUn" value="${v(p && p.un)}">${btnListe('fUnB', natT(p && p.un) || 'Choisir', 'fun')}</div></div>
   <div class="px3"><label class="fld"><span>Unités/carton</span><span class="in"><input class="nb" id="fCt" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${p && p.carton ? esc(p.carton) : ''}" placeholder="0"></span></label><label class="fld"><span>Achat/carton</span><span class="in"><input class="nb" id="fCtP" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix > 0 && Number(p.carton) > 0 ? f3(r3(p.prix * Number(p.carton))) : ''}" placeholder="0,000"></span></label><label class="fld gros"><span>Achat/pièce</span><span class="in"><input class="nb" id="fAch" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${p && p.prix ? f3(p.prix) : ''}" placeholder="0,000"></span></label></div>
   <span class="hint" id="hCtP"></span>
   <div class="px2"><label class="fld"><span>Marge (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div><label class="fld gros"><span>Prix de vente</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
   <div class="kpis" id="fK"></div>
-  <div class="row"><label class="fld"><span>Unité</span><span class="in"><input id="fUn" autocomplete="off" value="${v(p && p.un)}" placeholder="pièce, paquet, kg…"></span></label></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
   ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
 }
@@ -985,10 +988,37 @@ function sauverArticle(nouveau) {
   if (old && (idA(old) !== idA(p) || cleA(old) !== cleA(p))) msg.remplace = [{ ancien: idA(old), ancienCle: cleA(old), p }]; else msg.liste = [p];
   if (old && JSON.stringify(old) === JSON.stringify(p) && JSON.stringify(e0) === JSON.stringify(e) && !BROUILLON.photo) { toast('Aucun changement'); return; }
   const det = old ? [{ av: old.nom !== p.nom ? old.nom : null, ap: F.pv ? f3(F.pv) + ' DT' : '' }] : [{ ap: F.pv ? f3(F.pv) + ' DT' : 'nouveau' }];
+  const photo0 = BROUILLON.photo0, arr0 = old ? arrDe(idA(old)) : null;
   if (!envoyer(msg, (nouveau ? 'Nouveau : ' : '') + p.nom, det)) return;
+  const mEnv = OUT[OUT.length - 1];
   garderArr(idA(p), old ? idA(old) : ''); BROUILLON = null;
+  barreAnnuler(nouveau ? '« ' + p.nom + ' » ajouté' : '« ' + p.nom + ' » enregistré', () => annulerSauv(mEnv, old, e0, p, photo0, arr0, nouveau));
   toast(nouveau ? '« ' + p.nom + ' » ajouté → envoyé au magasin' : 'Article enregistré → envoyé au magasin');
   if (nouveau) { aller('ajout'); rendre(); } else { history.replaceState(null, '', '#fiche/' + encodeURIComponent(idA(p))); route(); rendre(); }
+}
+
+/* 1.4.11 : « ↶ Annuler » pendant 10 s après l'enregistrement d'un article */
+let BA_T = null;
+function barreAnnuler(txt, fn) {
+  let b = $('baBar'); if (!b) { b = document.createElement('div'); b.id = 'baBar'; b.className = 'ba-bar'; document.body.appendChild(b); }
+  let n = 10; b.innerHTML = `<span class="ba-t">✓ ${esc(txt)}</span><button type="button" class="ba-u">↶ Annuler <small>${n}</small></button>`; b.classList.add('on');
+  const fin = () => { clearInterval(BA_T); b.classList.remove('on'); };
+  clearInterval(BA_T); BA_T = setInterval(() => { n--; const sm = b.querySelector('small'); if (sm) sm.textContent = n; if (n <= 0) fin(); }, 1000);
+  b.querySelector('.ba-u').onclick = () => { fin(); fn(); };
+}
+function annulerSauv(mEnv, old, e0, p, photo0, arr0, nouveau) {
+  const i = OUT.indexOf(mEnv);
+  if (i >= 0) { OUT.splice(i, 1); LS.set('out', OUT); recalculer(); }  /* pas encore parti : on le retire simplement */
+  else if (nouveau) { toast('Déjà reçu au magasin : supprimez-le au PC (Corbeille possible)'); return; }
+  else {
+    const m = { extra: { [cleA(old)]: e0 }, photos: {} };
+    if (idA(old) !== idA(p) || cleA(old) !== cleA(p)) m.remplace = [{ ancien: idA(p), ancienCle: cleA(p), p: old }]; else m.liste = [old];
+    if (photo0 && old.pid) m.photos[old.pid] = photo0;
+    if (!envoyer(m, 'Annulation : ' + old.nom, [{ ap: 'remis comme avant' }])) { toast('Annulation impossible'); return; }
+  }
+  if (old && arr0 != null) { ARR = arr0; garderArr(idA(old)); }
+  toast('↶ Modification annulée');
+  if (nouveau) { aller('ajout'); rendre(); } else { history.replaceState(null, '', '#fiche/' + encodeURIComponent(idA(old))); route(); rendre(); }
 }
 
 /* --- Inventaire --- */
@@ -1213,6 +1243,8 @@ document.addEventListener('click', e => {
       b.querySelector('[data-s]').onclick = () => { x.l.splice(x.l.indexOf(l), 1); svTR(); fermer(); rendre(true); toast('Ligne supprimée'); }; }); },
     invadd: () => { const p = trouverId(t.dataset.id); if (!p) return; const q = $('invQ'); if (q) { q.value = ''; const ac = $('invAc'); if (ac) { ac.hidden = true; ac.innerHTML = ''; } } ajouterInv(p); },
     ptype: () => { PRIX.type = t.dataset.t; rendre(); },
+    fun: () => { const cur = $('fUn').value, l = NATURES.map(x => ({ v: x[0], l: x[1] || x[0], on: x[0] === cur })); if (cur && !NATURES.some(x => x[0] === cur)) l.unshift({ v: cur, l: cur, on: true }); l.push({ v: '', l: 'Aucune', on: !cur });
+      choisir('Nature du produit', l, v => { $('fUn').value = v; $('fUnB').querySelector('span').textContent = natT(v) || 'Choisir'; }); },
     farr: () => choisir('Arrondi du prix de vente', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; if (BROUILLON) { BROUILLON.arr = v; if (BROUILLON.id) garderArr(BROUILLON.id); } const b = $('farr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const mg = $('fMg'); if (mg && mg.value.trim() && BROUILLON && BROUILLON.marge) BROUILLON.marge(); else { const fv = $('fVen'), n = num(fv.value); if (n > 0) { fv.value = f3(versHaut(n, ARR)); fv.dispatchEvent(new Event('input')); } } }),
     pmq: () => { const pm = $('pm'); if (!pm || !PRIX.marge) return; pm.value = t.dataset.m; PRIX.marge(Number(t.dataset.m)); },
     parr: () => choisir('Arrondi du prix', Object.keys(ARR_T).map(Number).map(v => ({ v, l: ARR_T[v] === 'Aucun' ? 'Aucun arrondi' : 'Au ' + ARR_T[v] + ' supérieur', on: v === ARR })), v => { ARR = v; LS.set('arr', v); const b = $('parr'); if (b) b.querySelector('span').textContent = ARR_T[v]; const pm = $('pm'), m = pm ? num(pm.value) : NaN; if (isFinite(m) && PRIX.marge) PRIX.marge(m); else if (PRIX.arrondir) PRIX.arrondir(); }),

@@ -375,3 +375,11 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 .px3 .fld>span:first-child,.px2 .fld>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .px3 .in,.px2 .in{padding-left:10px;padding-right:10px}
 .px3 input,.px2 input{min-width:0;width:100%}
+/* 1.4.11 : Catégorie | Nature ; barre « Annuler » */
+.nat2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.nat2 .fld{min-width:0}.nat2 .dd{width:100%;min-width:0}.nat2 .dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ba-bar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#2b2b2b;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);transform:translateY(calc(100% + 120px));visibility:hidden;transition:transform .25s,visibility .25s}
+.ba-bar.on{transform:none;visibility:visible}
+.ba-t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ba-u{flex:none;border:0;border-radius:10px;padding:10px 12px;background:#E8590C;color:#fff;font-weight:700;font-size:15px}
+.ba-u small{opacity:.8;margin-left:4px}
