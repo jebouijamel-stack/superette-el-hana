@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1227,7 +1227,8 @@ function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez 
   <div style="display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px"><span style="color:var(--s);font-weight:700">Total</span><b id="vtT" style="font-size:26px;color:var(--o)"></b></div>
   <label class="search" style="color:var(--t)"><span style="font-weight:700;color:var(--s)">Reçu</span><input id="vtR" type="text" inputmode="decimal" autocomplete="off" placeholder="0,000" style="flex:1;border:0;outline:0;font-size:20px;background:none;color:var(--t);text-align:right"><b>DT</b></label>
   <div id="vtRd" style="margin:10px 2px;font-weight:800;font-size:18px;min-height:24px"></div>
-  <div class="row"><button class="btn grow dan" data-z>Vider</button><button class="btn ok" style="flex:1.8" data-y>Encaisser</button></div>`, b => {
+  <div class="row"><button class="btn grow dan" data-z>Vider</button><button class="btn ok" style="flex:1.8" data-y>Encaisser</button></div><button class="btn w" data-c style="margin-top:10px">← Continuer la vente</button>`, b => {
+    b.querySelector('[data-c]').onclick = () => fermer();
     const Lb = b.querySelector('#vtL'), T = b.querySelector('#vtT'), Ri = b.querySelector('#vtR'), Rd = b.querySelector('#vtRd');
     const rendu = () => { const t = vtTot(), r = num(Ri.value); Rd.textContent = Ri.value.trim() && isFinite(r) ? (r >= t ? 'Rendu : ' + f3(r - t) + ' DT' : 'Manque : ' + f3(t - r) + ' DT') : ''; Rd.style.color = isFinite(r) && r < t ? 'var(--r)' : 'var(--ok)'; };
     const dess = () => { if (!VT.cur.length) { fermer(); vtMaj(); return; } Lb.innerHTML = VT.cur.map((x, i) => `<div class="it vt-li" data-e="${i}" style="gap:8px"><span class="tx" style="flex:1;min-width:0"><span class="n" style="display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.nom)}</span><small style="color:var(--s)">${f3(x.pu)}${x.kg ? ' le kg' : ''}</small></span><label class="vt-q"><input data-q="${i}" type="text" inputmode="numeric" autocomplete="off" value="${x.kg ? Math.round(x.q * 1000) : r3(x.q)}">${x.kg ? '<small>g</small>' : ''}</label><b data-s="${i}" style="min-width:62px;text-align:right">${f3(x.pu * x.q)}</b><button class="ib" data-d="${i}" aria-label="Retirer">${ic('del', 20)}</button></div>`).join(''); T.textContent = f3(vtTot()) + ' DT'; rendu(); };
