@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.12';
+const VERSION = '1.4.13';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -722,9 +722,9 @@ function ecranVerif(m) {
     x.addEventListener('input', chg);
     x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verifValider(); } }); });
   /* 1.4.6 : marge de bénéfice modifiable — prix d'achat tapé → prix de vente = achat + marge (30 % par défaut), arrondi ; on peut ensuite le changer */
-  let vT = false, mT = false; const lireV = () => { const V = $('vV'); return num(V.value || V.dataset.old || V.placeholder); }, lireA = () => { const A = $('vA'); return num(A.value || A.dataset.old || A.placeholder); };
+  let vT = !!(p && +p.prix > 0 && vt > 0), mT = false; const lireV = () => { const V = $('vV'); return num(V.value || V.dataset.old || V.placeholder); }, lireA = () => { const A = $('vA'); return num(A.value || A.dataset.old || A.placeholder); };
   const bn = () => { const B = $('vBn'); if (!B) return; const a = lireA(), v = lireV(); B.textContent = a > 0 && v > 0 ? f3(v - a) : '—'; };
-  const autoV = () => { const A = $('vA'), V = $('vV'), M = $('vM'), H = $('vMgH'); if (!p || !A || !V || !M || vT) return; const a = num(A.value || A.dataset.old); if (!(a > 0)) return;
+  const autoV = () => { const A = $('vA'), V = $('vV'), M = $('vM'), H = $('vMgH'); if (!p || !A || !V || !M) return; if (vT) { const a1 = lireA(), v1 = lireV(); if (a1 > 0 && v1 > 0 && document.activeElement !== M) M.value = String(Math.round((v1 - a1) / a1 * 1000) / 10).replace('.', ','); bn(); return; } const a = num(A.value || A.dataset.old); if (!(a > 0)) return;
     let m = num(M.value); if (!mT) { m = MARGE_DEF; M.value = String(m); } else if (!isFinite(m)) return; /* 1.4.9 : marge effacée → le champ reste vide */
     V.value = f3(versHaut(a * (1 + m / 100), arrDe(VER.id))); V.dataset.old = V.value; if (H) H.textContent = 'Prix de vente calculé avec ' + String(m).replace('.', ',') + ' % de marge — vous pouvez le changer';
     bn(); const ok = $('vOk'); if (ok) ok.classList.add('chg'); };
@@ -747,11 +747,19 @@ function ecranVerif(m) {
       x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (x === U) C.focus(); else verifValider(); } }); });
     aide(); } }
 }
+/* 1.4.13 : prix d'achat changé, prix de vente pas touché → on demande : garder le prix, garder la marge, ou écrire un autre prix */
+let PV_OK = false;
+function alertePrix(aOld, aNew, pvOld, pas, cb) { const m = (pvOld - aOld) / aOld * 100, mm = versHaut(aNew * (1 + m / 100), pas), mn = (pvOld - aNew) / aNew * 100, pc = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+  choisir('Prix d’achat changé : ' + f3(aOld) + ' → ' + f3(aNew) + ' DT', [
+    { v: pvOld, l: 'Garder le prix de vente ' + f3(pvOld) + ' DT', n: 'marge ' + pc(mn) + ' %' },
+    { v: mm, l: 'Garder la même marge (' + pc(m) + ' %)', n: f3(mm) + ' DT' },
+    { v: -1, l: 'Écrire un autre prix de vente' }], cb); }
 function verifValider() { const p = VER.id ? trouverId(VER.id) : null, a = $('vA'), b = $('vV'); if (!p || !a || !b) return;
   const lire = el => { const s = el.value.trim(); if (!s) return null; const n = num(s); return isFinite(n) && n >= 0 && n <= 1e6 ? r3(n) : NaN; };
   const na = lire(a), nv = lire(b); if (Number.isNaN(na)) { toast('Prix d’achat invalide'); a.focus(); return; } if (Number.isNaN(nv)) { toast('Prix de vente invalide'); b.focus(); return; }
   const nC = $('vCt') ? (parseInt($('vCt').value, 10) || 0) : (parseInt(p.carton, 10) || 0), cc = nC !== (parseInt(p.carton, 10) || 0);
   const ca = na !== null && na !== r3(+p.prix || 0), cv = nv !== null && nv !== r3(pv(p)); if (!ca && !cv && !cc) { toast('Aucun prix changé'); return; }
+  if (ca && !cv && !PV_OK && +p.prix > 0 && pv(p) > 0) { alertePrix(r3(+p.prix), na, r3(pv(p)), arrDe(VER.id), v => { const B = $('vV'); if (!B) return; if (v < 0) { B.focus(); return; } B.value = f3(v); PV_OK = true; try { verifValider(); } finally { PV_OK = false; } }); return; }
   if (ca || cc) { const q = Object.assign({}, p, ca ? { prix: na } : {}, { carton: nC }); const det = []; if (ca) det.push({ av: f3(p.prix), ap: f3(na) }); if (cc) det.push({ ap: nC > 0 ? 'Carton de ' + nC : 'Sans carton' });
     if (!envoyer({ liste: [q] }, p.nom + (ca ? ' · achat' : ' · carton'), det)) return; }
   if (cv) { const e = Object.assign({ poids: false, codes: [], cat: '' }, ex(p), { pv: nv }); if (!envoyer({ extra: { [cleA(p)]: e } }, p.nom + ' · vente', [{ av: pv(p) ? f3(pv(p)) : '—', ap: f3(nv) }])) return; }
@@ -906,6 +914,7 @@ function brancherForm(m) {
     if (C && U && A) { C.addEventListener('input', calc); U.addEventListener('input', () => { if (C.value) calc(); else aide(0, 0); });
       A.addEventListener('input', ev => { if (!ev.isTrusted) return; const n = parseInt(U.value, 10), x = num(A.value); if (n > 0 && x > 0) { C.value = f3(r3(x * n)); aide(x, n); } else if (C.value) { C.value = ''; aide(0, 0); } });
       { const n = parseInt(U.value, 10), x = num(A.value); if (C.value && n > 0 && x > 0) aide(x, n); } } }
+  if (BROUILLON.id && num($('fAch').value) > 0 && num($('fVen').value) > 0) BROUILLON.venT = true; /* 1.4.13 : article existant → la marge suit, le prix de vente ne change pas tout seul */
   const mg = $('fMg'), majMg = () => { const a = num($('fAch').value), v = num($('fVen').value); if (document.activeElement !== mg) mg.value = a > 0 && v > 0 ? String(Math.round((v - a) / a * 1000) / 10).replace('.', ',') : ''; };
   BROUILLON.marge = () => { const m = num(mg.value), a = num($('fAch').value); if (!isFinite(m) || !(a > 0)) return; $('fVen').value = f3(versHaut(a * (1 + m / 100), ARR)); k(); };
   mg.addEventListener('input', () => { BROUILLON.mgT = true; BROUILLON.venT = false; BROUILLON.marge(); });
@@ -977,6 +986,7 @@ function ecranAjout(m) {
 function sauverArticle(nouveau) {
   const F = lireForm(); if (!F) return;
   const old = nouveau ? null : trouverId(BROUILLON.id); if (!nouveau && !old) { toast('Article introuvable'); return; }
+  if (old && !PV_OK && +old.prix > 0 && pv(old) > 0 && F.prix > 0 && F.prix !== r3(+old.prix) && F.pv === r3(pv(old))) { alertePrix(r3(+old.prix), F.prix, r3(pv(old)), ARR, v => { const V = $('fVen'); if (!V || !BROUILLON) return; if (v < 0) { V.focus(); V.select && V.select(); return; } V.value = f3(v); V.dispatchEvent(new Event('input', { bubbles: true })); PV_OK = true; try { sauverArticle(false); } finally { PV_OK = false; } }); return; }
   const base = old ? Object.assign({}, old) : { code: '', nom: '', prix: 0, codes: [] };
   const p = Object.assign(base, { nom: F.nom, code: F.code, prix: F.prix }); const garde = new Set(BROUILLON.codes); p.codes = BROUILLON.codes.slice();
   if (F.un) p.un = F.un; else delete p.un; if (F.carton) p.carton = F.carton; else delete p.carton;
