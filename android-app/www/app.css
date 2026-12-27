@@ -411,3 +411,5 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 .vt-t{display:flex;flex-direction:column}.vt-t .vt-ph{position:relative;inset:auto;flex:1;min-height:0;padding:4px}.vt-t .vt-l{position:static;flex:none}
 .vt-t{aspect-ratio:4/5}
 .sh-box>label.search,.sh-box>.row,.sh-box>.btn{flex-shrink:0}
+.vt-t .vt-l{margin:0 5px 5px;border-radius:10px;border:1px solid var(--b)}
+.vt-t{background:var(--w);border:1px solid var(--b)}.vt-t .vt-ph{background:none}
