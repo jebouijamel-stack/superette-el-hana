@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.5.2';
+const VERSION = '1.5.3';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1223,7 +1223,7 @@ function ecranVente(m) {
   g.addEventListener('click', e => { if (long) { e.stopPropagation(); e.preventDefault(); long = false; } }, true);
 }
 function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez un article'); return; }
-  feuille(`<h3>Ticket ${VT.n + 1}</h3><div class="list" id="vtL" style="max-height:38vh;overflow-y:auto"></div>
+  feuille(`<h3>Ticket ${VT.n + 1}</h3><div class="list" id="vtL" style="max-height:46vh;overflow-y:auto"></div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px"><span style="color:var(--s);font-weight:700">Total</span><b id="vtT" style="font-size:26px;color:var(--o)"></b></div>
   <label class="search" style="color:var(--t)"><span style="font-weight:700;color:var(--s)">Reçu</span><input id="vtR" type="text" inputmode="decimal" autocomplete="off" placeholder="0,000" style="flex:1;border:0;outline:0;font-size:20px;background:none;color:var(--t);text-align:right"><b>DT</b></label>
   <div id="vtRd" style="margin:10px 2px;font-weight:800;font-size:18px;min-height:24px"></div>
@@ -1231,7 +1231,7 @@ function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez 
     b.querySelector('[data-c]').onclick = () => fermer();
     const Lb = b.querySelector('#vtL'), T = b.querySelector('#vtT'), Ri = b.querySelector('#vtR'), Rd = b.querySelector('#vtRd');
     const rendu = () => { const t = vtTot(), r = num(Ri.value); Rd.textContent = Ri.value.trim() && isFinite(r) ? (r >= t ? 'Rendu : ' + f3(r - t) + ' DT' : 'Manque : ' + f3(t - r) + ' DT') : ''; Rd.style.color = isFinite(r) && r < t ? 'var(--r)' : 'var(--ok)'; };
-    const dess = () => { if (!VT.cur.length) { fermer(); vtMaj(); return; } Lb.innerHTML = VT.cur.map((x, i) => `<div class="it vt-li" data-e="${i}" style="gap:8px"><span class="tx" style="flex:1;min-width:0"><span class="n" style="display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.nom)}</span><small style="color:var(--s)">${f3(x.pu)}${x.kg ? ' le kg' : ''}</small></span><label class="vt-q"><input data-q="${i}" type="text" inputmode="numeric" autocomplete="off" value="${x.kg ? Math.round(x.q * 1000) : r3(x.q)}">${x.kg ? '<small>g</small>' : ''}</label><b data-s="${i}" style="min-width:62px;text-align:right">${f3(x.pu * x.q)}</b><button class="ib" data-d="${i}" aria-label="Retirer">${ic('del', 20)}</button></div>`).join(''); T.textContent = f3(vtTot()) + ' DT'; rendu(); };
+    const dess = () => { if (!VT.cur.length) { fermer(); vtMaj(); return; } const sc = Lb.scrollTop; Lb.innerHTML = VT.cur.map((x, i) => `<div class="it vt-li" data-e="${i}" style="gap:8px"><span class="tx" style="flex:1;min-width:0"><span class="n" style="display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.nom)}</span><small style="color:var(--s)">${f3(x.pu)}${x.kg ? ' le kg' : ''}</small></span><label class="vt-q"><input data-q="${i}" type="text" inputmode="numeric" autocomplete="off" value="${x.kg ? Math.round(x.q * 1000) : r3(x.q)}">${x.kg ? '<small>g</small>' : ''}</label><b data-s="${i}" style="min-width:62px;text-align:right">${f3(x.pu * x.q)}</b><button class="ib" data-d="${i}" aria-label="Retirer">${ic('del', 20)}</button></div>`).join(''); T.textContent = f3(vtTot()) + ' DT'; rendu(); Lb.scrollTop = sc; };
     /* 1.5.0 : on touche la ligne → on tape la nouvelle quantité au clavier (grammes pour le poids) ; 0 retire la ligne */
     const lireQ = I => { const x = VT.cur[+I.dataset.q]; if (!x) return; const n = parseInt(I.value, 10); if (I.value.trim() === '') { I.value = x.kg ? Math.round(x.q * 1000) : r3(x.q); return; }
       if (!(n > 0)) { VT.cur.splice(+I.dataset.q, 1); svVT(); vtMaj(); dess(); return; } x.q = x.kg ? r3(n / 1000) : n; svVT(); vtMaj(); const S = Lb.querySelector(`[data-s="${I.dataset.q}"]`); if (S) S.textContent = f3(x.pu * x.q); T.textContent = f3(vtTot()) + ' DT'; rendu(); };
@@ -1246,7 +1246,7 @@ function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez 
     b.querySelector('[data-y]').onclick = () => { const t = vtTot(), r = num(Ri.value); if (Ri.value.trim() && (!isFinite(r) || r < t)) { toast('Somme reçue insuffisante'); Ri.focus(); return; }
       VT.n += 1; VT.h.unshift({ no: VT.n, t: Date.now(), l: VT.cur.map(x => ({ nom: x.nom, pu: x.pu, q: x.q, kg: x.kg })), tot: t, recu: Ri.value.trim() ? r3(r) : null }); VT.cur = []; svVT(); fermer(); bip();
       toast('Vente ' + VT.n + ' encaissée : ' + f3(t) + ' DT' + (Ri.value.trim() ? ' · rendu ' + f3(r - t) : '')); entete('Ticket ' + (VT.n + 1), '', 'accueil', $('topRight').innerHTML); vtMaj(); };
-    dess(); });
+    dess(); Lb.scrollTop = Lb.scrollHeight; /* 1.5.3 : on ouvre le ticket sur les derniers articles ajoutés */ });
 }
 function vtLibre() { feuille(`<h3>Montant libre</h3><label class="search" style="color:var(--t)"><input id="vtM" type="text" inputmode="decimal" autocomplete="off" placeholder="0,000" autofocus style="flex:1;border:0;outline:0;font-size:22px;background:none;color:var(--t)"><b>DT</b></label><div class="row" style="margin-top:12px"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Ajouter</button></div>`, b => {
   const I = b.querySelector('#vtM'), ok = () => { const v = num(I.value); if (!(v > 0)) { I.focus(); return; } fermer(); VT.cur.push({ id: '', nom: 'Montant libre', pu: r3(v), q: 1, kg: false }); svVT(); bip(); vtMaj(); };

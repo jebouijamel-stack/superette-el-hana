@@ -410,3 +410,4 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 .vt-li{cursor:pointer}.vt-q{display:flex;align-items:center;gap:3px;border:1.5px solid var(--b);border-radius:10px;padding:0 6px;height:40px;background:var(--g)}.vt-q input{width:44px;border:0;outline:0;background:none;font-size:17px;font-weight:800;text-align:center;color:var(--t)}.vt-q small{color:var(--s);font-weight:700}.vt-q:focus-within{border-color:var(--v)}
 .vt-t{display:flex;flex-direction:column}.vt-t .vt-ph{position:relative;inset:auto;flex:1;min-height:0;padding:4px}.vt-t .vt-l{position:static;flex:none}
 .vt-t{aspect-ratio:4/5}
+.sh-box>label.search,.sh-box>.row,.sh-box>.btn{flex-shrink:0}
