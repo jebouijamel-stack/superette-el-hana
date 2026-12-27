@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.4.13';
+const VERSION = '1.5.0';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -221,7 +221,7 @@ function rendre(doux) {
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
   if (!CFG) { ecranLiaison(m); return; }
-  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu, verif: ecranVerif }[R.r] || ecranAccueil;
+  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu, verif: ecranVerif, vente: ecranVente }[R.r] || ecranAccueil;
   E(m); vignettes(m); if (doux) m.scrollTop = top;
 }
 function majEtatSync() { const e = document.querySelector('[data-etat]'); if (e) e.outerHTML = carteEtat(); }
@@ -259,6 +259,7 @@ function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.de
   return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}${jourCh(m)}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
 /* icônes 3D de l'accueil (dégradés, reflets et ombres) */
 const IC3D = {
+  vente: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="v1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="v2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient></defs><ellipse cx="50" cy="88" rx="32" ry="4.5" fill="#000" opacity=".14"/><path d="M8 16h12l10 44h44l10-32H26" fill="none" stroke="url(#v2)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 30h52l-8 24H34z" fill="url(#v1)"/><circle cx="36" cy="74" r="7" fill="url(#v2)"/><circle cx="68" cy="74" r="7" fill="url(#v2)"/><path d="M44 36v12M56 36v12M66 36v12" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>`,
   affiche: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe6dc"/></linearGradient><linearGradient id="a2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="a3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><filter id="a4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
    <ellipse cx="46" cy="88" rx="30" ry="4.5" fill="#000" opacity=".14"/>
    <g filter="url(#a4)"><rect x="16" y="8" width="56" height="74" rx="7" fill="url(#a1)"/><rect x="16" y="8" width="56" height="18" rx="7" fill="url(#a3)"/><rect x="16" y="20" width="56" height="6" fill="url(#a3)"/>
@@ -314,7 +315,7 @@ function ecranAccueil(m) {
   entete('SUPERETTE EL HANA', 'Gestion des produits et inventaire', '', `<a class="ib" href="#synchro" aria-label="Synchronisation">${ic('sync', 22)}</a><button class="ib" data-act="sombre" aria-label="${sb ? 'Passer en mode clair' : 'Passer en mode sombre'}">${ic(sb ? 'sun' : 'moon', 22)}</button>`);
   const n = INV.lignes.length;
   const T = (href, ico, t, d) => `<a class="t3d" href="${href}"><span class="t3d-i">${IC3D[ico]}</span><b>${t}</b><small>${d}</small></a>`;
-  m.innerHTML = `<div class="t3ds">
+  m.innerHTML = `<a class="t3d t3d-l" href="#vente"><span class="t3d-i">${IC3D.vente}</span><span><b>Vente</b><small>Caisse du téléphone · ${VT.h.filter(v => v.t >= minuit()).length} vente(s) aujourd’hui</small></span></a><div class="t3ds">
    ${T('#articles', 'produits', 'Liste des produits', 'Consulter ou modifier')}
    ${T('#inventaire', 'inventaire', 'Inventaire', n ? n + ' produit' + (n > 1 ? 's' : '') + ' saisi' + (n > 1 ? 's' : '') : 'Tableau des résultats')}
    ${T('#saisie', 'saisie', 'Exécuter inventaire', 'Code-barres ou nom, quantité')}
@@ -1175,6 +1176,100 @@ async function verifierMaj(main) {
     if (main) toast('Vous avez la dernière version (' + VERSION + ')');
   } catch (e) { if (main) toast('Vérification impossible (internet ?)'); } return false;
 }
+
+/* ===================== VENTE (1.5.0) =====================
+   Caisse simple du téléphone, indépendante du PC : rien n'est envoyé au magasin, le stock du PC ne change pas.
+   Grille de photos → toucher = +1 (au poids : on tape les grammes) ; appui long = quantité ; PAYER → ticket, reçu, rendu. */
+let VT = LS.get('vente', { n: 0, cur: [], h: [] }); if (!Array.isArray(VT.cur)) VT.cur = []; if (!Array.isArray(VT.h)) VT.h = [];
+VT.h = VT.h.filter(v => v && v.t > Date.now() - 62 * 864e5); /* on garde 2 mois d'historique */
+let VQ = { q: '', cat: '', s: false, n: 90 };
+const svVT = () => LS.set('vente', VT);
+const vtTot = l => r3((l || VT.cur).reduce((s, x) => s + r3(x.pu * x.q), 0));
+const vtNb = () => VT.cur.reduce((s, x) => s + (x.kg ? 1 : x.q), 0);
+const vtQ = id => VT.cur.filter(x => x.id === id).reduce((s, x) => s + (x.kg ? 1 : x.q), 0);
+const vtQtxt = x => x.kg ? String(Math.round(x.q * 1000)) + ' g' : String(r3(x.q)).replace('.', ',');
+function vtAjout(p, q, kg) { if (!p) return; const u = pv(p); if (!(u > 0)) { toast('« ' + p.nom + ' » n’a pas de prix de vente'); return; }
+  const id = idA(p), l = !kg && VT.cur.find(x => x.id === id && !x.kg);
+  if (l) l.q = r3(l.q + q); else VT.cur.push({ id, nom: p.nom, pu: u, q, kg: !!kg });
+  svVT(); bip(); vtMaj(); }
+function vtPoids(p) { feuille(`<h3>${esc(p.nom)}</h3><p style="margin:0 0 8px;color:var(--s)">${f3(pv(p))} DT le kg</p><label class="search" style="color:var(--t)"><input id="vtG" type="text" inputmode="numeric" autocomplete="off" placeholder="Poids en grammes" autofocus style="flex:1;border:0;outline:0;font-size:20px;background:none;color:var(--t)"><b>g</b></label><div id="vtGp" style="margin:10px 2px;font-weight:700;min-height:22px"></div><div class="row"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Ajouter</button></div>`, b => {
+  const I = b.querySelector('#vtG'), P = b.querySelector('#vtGp'), ok = () => { const g = parseInt(I.value, 10); if (!(g > 0)) { I.focus(); return; } fermer(); vtAjout(p, r3(g / 1000), true); };
+  I.oninput = () => { I.value = I.value.replace(/\D/g, '').slice(0, 6); const g = parseInt(I.value, 10); P.textContent = g > 0 ? '= ' + f3(pv(p) * g / 1000) + ' DT' : ''; };
+  I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }; b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = ok; }); }
+function vtQte(p) { if (ex(p).poids) { vtPoids(p); return; } feuille(`<h3>${esc(p.nom)}</h3><p style="margin:0 0 8px;color:var(--s)">${f3(pv(p))} DT · combien ?</p><label class="search" style="color:var(--t)"><input id="vtN" type="text" inputmode="numeric" autocomplete="off" placeholder="Quantité" autofocus style="flex:1;border:0;outline:0;font-size:20px;background:none;color:var(--t)"></label><div class="row" style="margin-top:12px"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Ajouter</button></div>`, b => {
+  const I = b.querySelector('#vtN'), ok = () => { const n = parseInt(I.value, 10); if (!(n > 0)) { I.focus(); return; } fermer(); vtAjout(p, n); };
+  I.oninput = () => { I.value = I.value.replace(/\D/g, '').slice(0, 4); }; I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }; b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = ok; }); }
+function vtTouche(p) { if (ex(p).poids) vtPoids(p); else vtAjout(p, 1); }
+function vtListe() { const q = VQ.q.trim(); let r = q ? chercher(q, VQ.cat, 400).res : L.filter(p => !VQ.cat || cat(p) === VQ.cat).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  return r.filter(p => pv(p) > 0); }
+function vtTuile(p) { const n = vtQ(idA(p)); return `<button class="vt-t${n ? ' on' : ''}" data-act="vtadd" data-id="${esc(idA(p))}"><span class="vt-ph"${p.pid ? ` data-ph="${esc(p.pid)}"` : ''}><i>${initiales(p.nom)}</i></span>${n ? `<span class="vt-n">${n}</span>` : ''}<span class="vt-l"><b>${esc(p.nom)}</b><small>${f3(pv(p))}${ex(p).poids ? '/kg' : ''}</small></span></button>`; }
+function vtGrille() { const g = $('vtG0'); if (!g) return; const r = vtListe(); g.innerHTML = r.length ? r.slice(0, VQ.n).map(vtTuile).join('') : '<div class="empty" style="grid-column:1/-1">Aucun article avec un prix de vente</div>';
+  const plus = $('vtPlus'); if (plus) plus.style.display = r.length > VQ.n ? '' : 'none'; vignettes(g); }
+function vtMaj() { const b = $('vtPay'); if (b) b.innerHTML = `<b>PAYER</b><span>${f3(vtTot())} DT</span>`; const s = $('topSub'); if (s && R.r === 'vente') s.textContent = vtNb() ? vtNb() + ' article' + (vtNb() > 1 ? 's' : '') + ' dans le ticket' : 'Vente sur ce téléphone'; vtGrille(); }
+function ecranVente(m) {
+  entete('Ticket ' + (VT.n + 1), '', 'accueil', `<button class="ib" data-act="vtlibre" aria-label="Montant libre" style="font-weight:800;font-size:15px">123</button><button class="ib" data-act="vthist" aria-label="Ventes du jour">${ic('hist', 22)}</button>`);
+  m.innerHTML = `<button class="vt-pay" id="vtPay" data-act="vtpay"></button>
+  <div class="vt-bar"><button class="vt-cat" data-act="vtcat"><span>${esc(VQ.cat || 'Tous les articles')}</span>${ic('down', 22)}</button><button class="ib" data-act="vtscan" aria-label="Scanner">${ic('scan', 24)}</button><button class="ib" data-act="vtcherche" aria-label="Chercher">${ic('search', 24)}</button></div>
+  ${VQ.s ? `<label class="search" style="margin-bottom:10px">${ic('search', 20)}<input id="vtQ" autocomplete="off" placeholder="Nom ou code-barres (français ou arabe)" value="${esc(VQ.q)}" style="flex:1;border:0;outline:0;background:none;font-size:16px;color:var(--t)"><button class="ib" data-act="vtqx" aria-label="Effacer">${ic('x', 20)}</button></label>` : ''}
+  <div class="vt-g" id="vtG0"></div><button class="btn w" id="vtPlus" data-act="vtplus" style="margin-top:10px;display:none">Voir plus d’articles</button>
+  <p style="text-align:center;color:var(--s);font-size:12.5px;margin:12px 0 4px">Ventes gardées sur ce téléphone · rien n’est envoyé au PC</p>`;
+  vtMaj();
+  const q = $('vtQ'); if (q) { q.addEventListener('input', () => { VQ.q = q.value; VQ.n = 90; vtGrille(); }); q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); const p = parCode(v); if (p) { vtTouche(p); q.value = VQ.q = ''; vtGrille(); } else { const r = vtListe(); if (r.length === 1) { vtTouche(r[0]); q.value = VQ.q = ''; vtGrille(); } } }); if (!q.value) setTimeout(() => q.focus(), 60); }
+  const g = $('vtG0'); let tL = null, long = false;
+  g.addEventListener('contextmenu', e => e.preventDefault());
+  g.addEventListener('pointerdown', e => { const t = e.target.closest('.vt-t'); if (!t) return; long = false; clearTimeout(tL); tL = setTimeout(() => { long = true; const p = trouverId(t.dataset.id); if (p) vtQte(p); }, 550); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => g.addEventListener(k, () => clearTimeout(tL)));
+  g.addEventListener('scroll', () => clearTimeout(tL), true); $('main').addEventListener('scroll', () => clearTimeout(tL), { passive: true });
+  g.addEventListener('click', e => { if (long) { e.stopPropagation(); e.preventDefault(); long = false; } }, true);
+}
+function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez un article'); return; }
+  feuille(`<h3>Ticket ${VT.n + 1}</h3><div class="list" id="vtL" style="max-height:38vh;overflow-y:auto"></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px"><span style="color:var(--s);font-weight:700">Total</span><b id="vtT" style="font-size:26px;color:var(--o)"></b></div>
+  <label class="search" style="color:var(--t)"><span style="font-weight:700;color:var(--s)">Reçu</span><input id="vtR" type="text" inputmode="decimal" autocomplete="off" placeholder="0,000" style="flex:1;border:0;outline:0;font-size:20px;background:none;color:var(--t);text-align:right"><b>DT</b></label>
+  <div id="vtRd" style="margin:10px 2px;font-weight:800;font-size:18px;min-height:24px"></div>
+  <div class="row"><button class="btn grow dan" data-z>Vider</button><button class="btn ok" style="flex:1.8" data-y>Encaisser</button></div>`, b => {
+    const Lb = b.querySelector('#vtL'), T = b.querySelector('#vtT'), Ri = b.querySelector('#vtR'), Rd = b.querySelector('#vtRd');
+    const rendu = () => { const t = vtTot(), r = num(Ri.value); Rd.textContent = Ri.value.trim() && isFinite(r) ? (r >= t ? 'Rendu : ' + f3(r - t) + ' DT' : 'Manque : ' + f3(t - r) + ' DT') : ''; Rd.style.color = isFinite(r) && r < t ? 'var(--r)' : 'var(--ok)'; };
+    const dess = () => { if (!VT.cur.length) { fermer(); vtMaj(); return; } Lb.innerHTML = VT.cur.map((x, i) => `<div class="it vt-li" data-e="${i}" style="gap:8px"><span class="tx" style="flex:1;min-width:0"><span class="n" style="display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.nom)}</span><small style="color:var(--s)">${f3(x.pu)}${x.kg ? ' le kg' : ''}</small></span><label class="vt-q"><input data-q="${i}" type="text" inputmode="numeric" autocomplete="off" value="${x.kg ? Math.round(x.q * 1000) : r3(x.q)}">${x.kg ? '<small>g</small>' : ''}</label><b data-s="${i}" style="min-width:62px;text-align:right">${f3(x.pu * x.q)}</b><button class="ib" data-d="${i}" aria-label="Retirer">${ic('del', 20)}</button></div>`).join(''); T.textContent = f3(vtTot()) + ' DT'; rendu(); };
+    /* 1.5.0 : on touche la ligne → on tape la nouvelle quantité au clavier (grammes pour le poids) ; 0 retire la ligne */
+    const lireQ = I => { const x = VT.cur[+I.dataset.q]; if (!x) return; const n = parseInt(I.value, 10); if (I.value.trim() === '') { I.value = x.kg ? Math.round(x.q * 1000) : r3(x.q); return; }
+      if (!(n > 0)) { VT.cur.splice(+I.dataset.q, 1); svVT(); vtMaj(); dess(); return; } x.q = x.kg ? r3(n / 1000) : n; svVT(); vtMaj(); const S = Lb.querySelector(`[data-s="${I.dataset.q}"]`); if (S) S.textContent = f3(x.pu * x.q); T.textContent = f3(vtTot()) + ' DT'; rendu(); };
+    Lb.addEventListener('input', e => { const I = e.target.closest('[data-q]'); if (!I) return; I.value = I.value.replace(/\D/g, '').slice(0, 6); const x = VT.cur[+I.dataset.q], n = parseInt(I.value, 10); if (x && n > 0) { const S = Lb.querySelector(`[data-s="${I.dataset.q}"]`); if (S) S.textContent = f3(x.pu * (x.kg ? n / 1000 : n)); } });
+    Lb.addEventListener('change', e => { const I = e.target.closest('[data-q]'); if (I) lireQ(I); });
+    Lb.addEventListener('keydown', e => { const I = e.target.closest('[data-q]'); if (I && e.key === 'Enter') { e.preventDefault(); I.blur(); } });
+    Lb.addEventListener('focusin', e => { const I = e.target.closest('[data-q]'); if (I) setTimeout(() => I.select(), 0); });
+    Lb.onclick = e => { const d = e.target.closest('[data-d]'); if (d) { VT.cur.splice(+d.dataset.d, 1); svVT(); vtMaj(); dess(); return; }
+      const li = e.target.closest('[data-e]'); if (li && !e.target.closest('input')) { const I = li.querySelector('[data-q]'); if (I) { I.focus(); I.select(); } } };
+    Ri.oninput = rendu; Ri.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); b.querySelector('[data-y]').click(); } };
+    b.querySelector('[data-z]').onclick = () => { fermer(); confirmer('Vider le ticket ?', 'Les articles du ticket seront retirés.', 'Vider', () => { VT.cur = []; svVT(); vtMaj(); }, true); };
+    b.querySelector('[data-y]').onclick = () => { const t = vtTot(), r = num(Ri.value); if (Ri.value.trim() && (!isFinite(r) || r < t)) { toast('Somme reçue insuffisante'); Ri.focus(); return; }
+      VT.n += 1; VT.h.unshift({ no: VT.n, t: Date.now(), l: VT.cur.map(x => ({ nom: x.nom, pu: x.pu, q: x.q, kg: x.kg })), tot: t, recu: Ri.value.trim() ? r3(r) : null }); VT.cur = []; svVT(); fermer(); bip();
+      toast('Vente ' + VT.n + ' encaissée : ' + f3(t) + ' DT' + (Ri.value.trim() ? ' · rendu ' + f3(r - t) : '')); entete('Ticket ' + (VT.n + 1), '', 'accueil', $('topRight').innerHTML); vtMaj(); };
+    dess(); });
+}
+function vtLibre() { feuille(`<h3>Montant libre</h3><label class="search" style="color:var(--t)"><input id="vtM" type="text" inputmode="decimal" autocomplete="off" placeholder="0,000" autofocus style="flex:1;border:0;outline:0;font-size:22px;background:none;color:var(--t)"><b>DT</b></label><div class="row" style="margin-top:12px"><button class="btn grow" data-x>Annuler</button><button class="btn ok grow" data-y>Ajouter</button></div>`, b => {
+  const I = b.querySelector('#vtM'), ok = () => { const v = num(I.value); if (!(v > 0)) { I.focus(); return; } fermer(); VT.cur.push({ id: '', nom: 'Montant libre', pu: r3(v), q: 1, kg: false }); svVT(); bip(); vtMaj(); };
+  I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }; b.querySelector('[data-x]').onclick = () => fermer(); b.querySelector('[data-y]').onclick = ok; }); }
+function vtHist() { const m0 = minuit(), J = VT.h.filter(v => v.t >= m0), tot = r3(J.reduce((s, v) => s + v.tot, 0));
+  feuille(`<h3>Ventes du jour</h3><div style="display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px"><span style="color:var(--s);font-weight:700">${J.length} vente${J.length > 1 ? 's' : ''}</span><b style="font-size:24px;color:var(--o)">${f3(tot)} DT</b></div>
+  <div class="list" style="max-height:52vh;overflow-y:auto">${J.length ? J.map(v => `<button class="it" data-v="${v.no}"><span class="tx" style="flex:1"><span class="n" style="display:block;font-weight:700">Ticket ${v.no}</span><small style="color:var(--s)">${new Date(v.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${v.l.length} ligne${v.l.length > 1 ? 's' : ''}</small></span><b>${f3(v.tot)}</b></button>`).join('') : '<div class="empty">Aucune vente aujourd’hui</div>'}</div>
+  <button class="btn w" data-x style="margin-top:12px">Fermer</button>`, b => { b.querySelector('[data-x]').onclick = () => fermer();
+    b.querySelector('.list').onclick = e => { const t = e.target.closest('[data-v]'); if (!t) return; const v = VT.h.find(x => x.no === +t.dataset.v); if (v) { fermer(); setTimeout(() => vtDetail(v), 60); } }; }); }
+function vtDetail(v) { feuille(`<h3>Ticket ${v.no} · ${new Date(v.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</h3><div class="list" style="max-height:44vh;overflow-y:auto">${v.l.map(x => `<div class="it"><span class="tx" style="flex:1;min-width:0"><span class="n" style="display:block;font-weight:700">${esc(x.nom)}</span><small style="color:var(--s)">${vtQtxt(x)} × ${f3(x.pu)}${x.kg ? ' le kg' : ''}</small></span><b>${f3(x.pu * x.q)}</b></div>`).join('')}</div>
+  <div style="display:flex;justify-content:space-between;margin:12px 2px;font-weight:800"><span>Total</span><span>${f3(v.tot)} DT</span></div>${v.recu != null ? `<div style="display:flex;justify-content:space-between;margin:0 2px 12px;color:var(--s);font-weight:700"><span>Reçu ${f3(v.recu)}</span><span>Rendu ${f3(v.recu - v.tot)}</span></div>` : ''}
+  <div class="row"><button class="btn grow dan" data-z>Annuler la vente</button><button class="btn grow" data-x>Retour</button></div>`, b => { b.querySelector('[data-x]').onclick = () => { fermer(); setTimeout(vtHist, 60); };
+    b.querySelector('[data-z]').onclick = () => { fermer(); setTimeout(() => confirmer('Annuler le ticket ' + v.no + ' ?', 'Il sera retiré des ventes du jour (' + f3(v.tot) + ' DT).', 'Annuler la vente', () => { VT.h = VT.h.filter(x => x !== v); svVT(); toast('Ticket ' + v.no + ' annulé'); }, true), 60); }; }); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-act^="vt"]'); if (!t) return; e.preventDefault(); e.stopPropagation(); const a = t.dataset.act;
+  if (a === 'vtadd') { const p = trouverId(t.dataset.id); if (p) vtTouche(p); }
+  else if (a === 'vtpay') vtTicket();
+  else if (a === 'vtlibre') vtLibre();
+  else if (a === 'vthist') vtHist();
+  else if (a === 'vtplus') { VQ.n += 90; vtGrille(); }
+  else if (a === 'vtcherche') { VQ.s = !VQ.s; if (!VQ.s) VQ.q = ''; rendre(); }
+  else if (a === 'vtqx') { VQ.q = ''; const q = $('vtQ'); if (q) { q.value = ''; q.focus(); } vtGrille(); }
+  else if (a === 'vtcat') { const c = categories(); choisir('Catégorie', [{ v: '', l: 'Tous les articles', on: !VQ.cat }].concat(c.map(x => ({ v: x, l: x, on: x === VQ.cat }))), v => { VQ.cat = v; VQ.n = 90; rendre(); }); }
+  else if (a === 'vtscan') { scanner().then(c => { if (!c) return; const p = parCode(c); if (p) vtTouche(p); else toast('Code-barres inconnu : ' + c); }); }
+}, true);
 
 /* ---------- actions ---------- */
 document.addEventListener('click', e => {
