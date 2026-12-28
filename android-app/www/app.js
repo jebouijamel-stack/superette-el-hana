@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,6 +48,7 @@ function appliquer(Lin, Xin, m) {
   for (const r of m.remplace || []) { const i = Lr.findIndex(x => idA(x) === r.ancien); if (i >= 0) { Lr[i] = r.p; const nk = cleA(r.p); if (r.ancienCle && r.ancienCle !== nk && Xr[r.ancienCle]) { if (!Xr[nk]) Xr[nk] = Xr[r.ancienCle]; delete Xr[r.ancienCle]; } } }
   for (const p of m.liste || []) { let i = -1; if (p.pid) i = Lr.findIndex(x => x && x.pid === p.pid); if (i < 0) { const k = idA(p); i = Lr.findIndex(x => idA(x) === k); } if (i >= 0) Lr[i] = p; else Lr.push(p); }
   for (const [k, v] of Object.entries(m.extra || {})) Xr[k] = v;
+  for (const d of m.suppr || []) if (d && d.id) Lr = Lr.filter(x => !(x && (idA(x) === d.id || (d.pid && x.pid === d.pid)))); /* 1.6.1 : suppression demandée */
   return [Lr, Xr];
 }
 function recalculer() {
@@ -57,7 +58,8 @@ function recalculer() {
   const mesId = new Set(SENT.map(m => m.id).concat(OUT.map(m => m.id), MES));
   const enRoute = DIST.filter(m => !ap.has(m.id) && !mesId.has(m.id)).concat(SENT.filter(m => !ap.has(m.id)), OUT).map((m, i) => [m, i]).sort((a, b) => ((+a[0].t || 0) - (+b[0].t || 0)) || (a[1] - b[1])).map(x => x[0]);
   for (const m of enRoute) [Lr, Xr] = appliquer(Lr, Xr, m);
-  L = Lr.filter(p => p && typeof p.nom === 'string'); X = Xr;
+  const SA = new Set((CAT && CAT.supprAttente) || []); /* 1.6.1 : suppressions en attente de confirmation sur le PC : l'article reste caché */
+  L = Lr.filter(p => p && typeof p.nom === 'string' && !SA.has(idA(p))); X = Xr;
   IDX = L.map(p => ({ p, n: norm(p.nom), c: [p.code, ...(p.codes || []), ...((X[cleA(p)] || {}).codes || [])].filter(Boolean).map(normCode) }));
 }
 const ex = p => X[cleA(p)] || {};
@@ -176,7 +178,7 @@ function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (asyn
   try {
     while (OUT.length) { const m = OUT[0]; await relais(null, { a: 'msg', msg: m }); OUT.shift(); const s = Object.assign({}, m); delete s.photos; s.envoye = Date.now(); SENT.push(s); LS.set('out', OUT); { const ap0 = new Set((CAT && CAT.applique) || []); LS.set('sent', SENT.filter((x, i, a) => !ap0.has(x.id) || i >= a.length - 80)); } chg = true; }
     const meta = await relais({ a: 'meta' });
-    if (meta.cat && (force || meta.cat.t !== ST.catT || !CAT)) { const c = await relais({ a: 'cat' }); if (c && Array.isArray(c.liste) && c.liste.length) { CAT = { t: c.t, liste: c.liste, extra: c.extra || {}, applique: c.applique || [], inventaire: c.inventaire || null }; LS.set('cat', CAT); ST.catT = meta.cat.t; chg = true;
+    if (meta.cat && (force || meta.cat.t !== ST.catT || !CAT)) { const c = await relais({ a: 'cat' }); if (c && Array.isArray(c.liste) && c.liste.length) { CAT = { t: c.t, liste: c.liste, extra: c.extra || {}, applique: c.applique || [], supprAttente: Array.isArray(c.supprAttente) ? c.supprAttente : [], inventaire: c.inventaire || null }; LS.set('cat', CAT); ST.catT = meta.cat.t; chg = true;
         DIST = DIST.filter(m => !(CAT.applique || []).includes(m.id)); LS.set('dist', DIST); const ap = new Set(CAT.applique), av = SENT.length; SENT = SENT.filter(m => !ap.has(m.id) || Date.now() - m.envoye < 864e5 * 3); SENT.forEach(m => { if (ap.has(m.id)) m.recu = m.recu || Date.now(); }); if (SENT.length !== av || 1) LS.set('sent', SENT); } }
     if (meta.v >= 2) { /* 1.6.0 : changements des autres appareils */
       const r = await relais({ a: 'msgs' }), liste = (r && Array.isArray(r.msgs)) ? r.msgs : null;
@@ -194,7 +196,7 @@ function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (asyn
   ST.essai = Date.now(); LS.set('st', ST); purgerHier();
   if (chg) { recalculer(); rendre(true); } else majEtatSync(); // rien de nouveau : l'écran n'est pas redessiné (synchronisation silencieuse)
 })().finally(() => { SYNC = null; if (ENCORE) { ENCORE = false; setTimeout(() => synchro(), 300); } }); return SYNC; }
-function planifier() { clearInterval(tSync); tSync = setInterval(() => { if (document.visibilityState === 'visible') synchro(); }, 45000); }
+function planifier() { clearInterval(tSync); tSync = setInterval(() => { if (document.visibilityState === 'visible') synchro(); }, 20000); }
 $('main').addEventListener('scroll', () => { const m = $('main'); if (R.r === 'articles' && $('plusArt') && m.scrollTop + m.clientHeight > m.scrollHeight - 600) { Q.n += 100; rendre(true); } }, { passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchro(); });
 window.addEventListener('online', () => synchro());
@@ -922,7 +924,7 @@ function form(p, nouveau, pre) {
   <div class="px2"><label class="fld"><span>Marge (%)</span><span class="in"><input id="fMg" class="nb" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="30"></span></label><div class="fld"><span>Arrondi</span>${btnListe('farr', ARR_T[ARR], 'farr')}</div><label class="fld gros"><span>Prix de vente</span><span class="in"><input class="nb" id="fVen" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${e.pv ? f3(e.pv) : ''}" placeholder="0,000"></span></label></div>
   <div class="kpis" id="fK"></div>
   <label class="card row" style="min-height:52px;padding:0 14px;justify-content:space-between"><span style="font-weight:600">Vendu au poids (kg)</span><input type="checkbox" id="fKg" style="width:24px;height:24px;accent-color:var(--v)"${e.poids ? ' checked' : ''}></label>
-  ${nouveau ? '' : '<div class="info">' + ic('box', 18) + '<span>Les suppressions d’articles se font uniquement au PC magasin.</span></div>'}`;
+`;
 }
 function brancherForm(m) {
   if (BROUILLON.photo) $('ph').innerHTML = `<img alt="" src="${BROUILLON.photo}">`;
@@ -994,8 +996,11 @@ function ecranFiche(m) {
   const p = trouverId(R.a);
   if (!p) { entete('Article', '', 'articles'); m.innerHTML = '<div class="empty">Article introuvable (peut-être modifié au magasin).</div><a class="btn w" href="#articles">Retour aux articles</a>'; return; }
   entete('Modifier l’article', p.nom, 'articles');
-  m.innerHTML = form(p, false) + `<div class="row barre-fixe"><a class="btn grow" href="#articles">Annuler</a><button class="btn ok" style="flex:1.6" data-act="fsave">Enregistrer et envoyer</button></div>`;
+  m.innerHTML = form(p, false) + `<button class="btn w dan" id="fDel" style="margin:6px 0 14px;background:transparent">${ic('del', 20)} Supprimer l’article</button><div class="row barre-fixe"><a class="btn grow" href="#articles">Annuler</a><button class="btn ok" style="flex:1.6" data-act="fsave">Enregistrer et envoyer</button></div>`;
   brancherForm(m);
+  /* 1.6.1 : suppression depuis le téléphone → disparaît ici et sur l'autre appareil ; le PC demande confirmation (Corbeille 30 jours) */
+  $('fDel').onclick = () => confirmer('Supprimer « ' + p.nom + ' » ?', 'L’article disparaît du téléphone et du H5. Le PC vous demandera de confirmer : il ira dans sa Corbeille (restaurable 30 jours). Si vous le gardez au PC, il reviendra.', 'Supprimer', () => {
+    const q = trouverId(R.a); if (!q) return; envoyer({ suppr: [{ id: idA(q), pid: q.pid || '', code: q.code || '', nom: q.nom }] }, 'Suppression : ' + q.nom); BROUILLON = null; toast('« ' + q.nom + ' » supprimé — le PC demandera confirmation'); location.hash = '#articles'; }, true);
 }
 function ecranAjout(m) {
   entete('Ajouter un produit', 'Nouveau dans le catalogue');
