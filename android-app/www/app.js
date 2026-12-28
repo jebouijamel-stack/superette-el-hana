@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.5.4';
+const VERSION = '1.6.0';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,6 +32,11 @@ let CFG = LS.get('cfg', null);           // { u: adresse du relais, k: clé }
 let CAT = LS.get('cat', null);           // catalogue du magasin { t, liste, extra, applique }
 let OUT = LS.get('out', []);             // messages pas encore envoyés
 let SENT = LS.get('sent', []);           // messages envoyés (gardés jusqu'à confirmation du magasin)
+/* 1.6.0 : changements des AUTRES appareils Android, lus au relais même quand le PC est éteint.
+   Le PC reste la référence : dès qu'il a traité un changement, c'est son catalogue qui compte. */
+let DEV = LS.get('dev', ''); if (!DEV) { DEV = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); LS.set('dev', DEV); }
+let DIST = LS.get('dist', []);           // messages reçus des autres appareils (sans les photos)
+let MES = LS.get('mes', []);             // identifiants de mes propres messages (pour ne pas me les renvoyer)
 let INV = LS.get('inv', { d: Date.now(), lignes: [] });
 let INVH = LS.get('invh', []);
 let REC = []; try { localStorage.removeItem('eh_rec'); } catch (e) {}
@@ -48,7 +53,10 @@ function appliquer(Lin, Xin, m) {
 function recalculer() {
   const ap = new Set((CAT && CAT.applique) || []);
   let Lr = ((CAT && CAT.liste) || []).slice(), Xr = Object.assign({}, (CAT && CAT.extra) || {});
-  for (const m of SENT.filter(m => !ap.has(m.id)).concat(OUT)) [Lr, Xr] = appliquer(Lr, Xr, m);
+  /* ne pas écraser : tous les changements en route (les miens et ceux de l'autre appareil) sont appliqués dans l'ordre où ils ont été faits — le plus récent gagne, article par article */
+  const mesId = new Set(SENT.map(m => m.id).concat(OUT.map(m => m.id), MES));
+  const enRoute = DIST.filter(m => !ap.has(m.id) && !mesId.has(m.id)).concat(SENT.filter(m => !ap.has(m.id)), OUT).map((m, i) => [m, i]).sort((a, b) => ((+a[0].t || 0) - (+b[0].t || 0)) || (a[1] - b[1])).map(x => x[0]);
+  for (const m of enRoute) [Lr, Xr] = appliquer(Lr, Xr, m);
   L = Lr.filter(p => p && typeof p.nom === 'string'); X = Xr;
   IDX = L.map(p => ({ p, n: norm(p.nom), c: [p.code, ...(p.codes || []), ...((X[cleA(p)] || {}).codes || [])].filter(Boolean).map(normCode) }));
 }
@@ -169,7 +177,17 @@ function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (asyn
     while (OUT.length) { const m = OUT[0]; await relais(null, { a: 'msg', msg: m }); OUT.shift(); const s = Object.assign({}, m); delete s.photos; s.envoye = Date.now(); SENT.push(s); LS.set('out', OUT); { const ap0 = new Set((CAT && CAT.applique) || []); LS.set('sent', SENT.filter((x, i, a) => !ap0.has(x.id) || i >= a.length - 80)); } chg = true; }
     const meta = await relais({ a: 'meta' });
     if (meta.cat && (force || meta.cat.t !== ST.catT || !CAT)) { const c = await relais({ a: 'cat' }); if (c && Array.isArray(c.liste) && c.liste.length) { CAT = { t: c.t, liste: c.liste, extra: c.extra || {}, applique: c.applique || [], inventaire: c.inventaire || null }; LS.set('cat', CAT); ST.catT = meta.cat.t; chg = true;
-        const ap = new Set(CAT.applique), av = SENT.length; SENT = SENT.filter(m => !ap.has(m.id) || Date.now() - m.envoye < 864e5 * 3); SENT.forEach(m => { if (ap.has(m.id)) m.recu = m.recu || Date.now(); }); if (SENT.length !== av || 1) LS.set('sent', SENT); } }
+        DIST = DIST.filter(m => !(CAT.applique || []).includes(m.id)); LS.set('dist', DIST); const ap = new Set(CAT.applique), av = SENT.length; SENT = SENT.filter(m => !ap.has(m.id) || Date.now() - m.envoye < 864e5 * 3); SENT.forEach(m => { if (ap.has(m.id)) m.recu = m.recu || Date.now(); }); if (SENT.length !== av || 1) LS.set('sent', SENT); } }
+    if (meta.v >= 2) { /* 1.6.0 : changements des autres appareils */
+      const r = await relais({ a: 'msgs' }), liste = (r && Array.isArray(r.msgs)) ? r.msgs : null;
+      if (liste) { const ap = new Set((CAT && CAT.applique) || []), mesId = new Set(SENT.map(m => m.id).concat(OUT.map(m => m.id), MES)), deja = new Set(DIST.map(m => m.id)), ici = new Set(liste.map(x => x.id)); let n = 0, nv = 0;
+        for (const x of liste.slice().sort((a, b) => a.t - b.t)) { if (ap.has(x.id) || mesId.has(x.id) || deja.has(x.id)) continue; if (n++ >= 15) { setTimeout(() => synchro(), 1500); break; }
+          const m = await relais({ a: 'm', id: x.id }); if (!m || !m.id || m.app === DEV) continue;
+          if (m.photos && Object.keys(m.photos).length) await PH.putMany(m.photos, true);
+          const d = Object.assign({}, m); delete d.photos; d.recu = Date.now(); if (!d.t) d.t = x.t; DIST.push(d); nv++; }
+        const av = DIST.length; DIST = DIST.filter(m => !ap.has(m.id) && (ici.has(m.id) || Date.now() - m.recu < 864e5 * 3));
+        if (nv || DIST.length !== av) { LS.set('dist', DIST); chg = true; }
+        if (nv) toast(nv + ' changement' + (nv > 1 ? 's' : '') + ' reçu' + (nv > 1 ? 's' : '') + ' de l’autre appareil'); } }
     if (meta.photos && meta.photos.seaux) { let n = 0; for (const [b, h] of Object.entries(meta.photos.seaux)) { if (ST.photosH[b] === h) continue; if (n++ >= 6) break; const o = await relais({ a: 'b', b }); await PH.putMany(o || {}); ST.photosH[b] = h; LS.set('st', ST); chg = true; } if (n > 6) setTimeout(() => synchro(), 1500); }
     ST.ok = Date.now(); ST.err = '';
   } catch (e) { ST.err = String(e && e.message || e); }
@@ -181,7 +199,8 @@ $('main').addEventListener('scroll', () => { const m = $('main'); if (R.r === 'a
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchro(); });
 window.addEventListener('online', () => synchro());
 function envoyer(m, lbl, details) {
-  m = Object.assign({ v: 1, id: nouvId(), de: 'telephone', poste: 'TELEPHONE', t: Date.now(), liste: [], extra: {}, photos: {} }, m);
+  m = Object.assign({ v: 1, id: nouvId(), de: 'telephone', poste: 'TELEPHONE', t: Date.now(), liste: [], extra: {}, photos: {} }, m); m.app = DEV;
+  MES.push(m.id); if (MES.length > 400) MES = MES.slice(-400); LS.set('mes', MES);
   m.lbl = lbl; m.det = details || [];
   OUT.push(m); if (!LS.set('out', OUT)) { OUT.pop(); return false; }
   if (Object.keys(m.photos).length) PH.putMany(m.photos, true);
