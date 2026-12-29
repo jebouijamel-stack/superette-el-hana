@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.6.3';
+const VERSION = '1.6.4';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -228,7 +228,10 @@ let R = { r: 'accueil', a: '' }, Q = { q: '', cat: '', cible: 'fiche', n: 60 }, 
 function route() { const h = (location.hash || '#accueil').slice(1); const [r, ...a] = h.split('/'); R = { r: r || 'accueil', a: decodeURIComponent(a.join('/')) }; }
 function aller(h) { if (location.hash === '#' + h) rendre(); else location.hash = h; }
 window.addEventListener('popstate', () => { if (POP_IGN > 0) { POP_IGN--; return; } if (!$('sheet').hidden) { CONTINU = false; fermer(true); } });
-window.addEventListener('hashchange', () => { route(); rendre(); $('main').scrollTop = 0; });
+/* 1.6.4 : en revenant d'une fiche, la liste des produits se rouvre là où on était (même position, même catégorie, même vue) */
+let POS_ART = 0;
+window.addEventListener('hashchange', () => { const av = R.r, m = $('main'); if (av === 'articles') POS_ART = m.scrollTop; route(); rendre();
+  if (R.r === 'articles' && (av === 'fiche' || av === 'ajout') && POS_ART) { m.scrollTop = POS_ART; requestAnimationFrame(() => { m.scrollTop = POS_ART; }); } else m.scrollTop = 0; });
 function entete(titre, sous, retour, droite) {
   $('topTitle').textContent = titre; $('topSub').textContent = sous || ''; $('topBack').hidden = !retour; $('topLogo').hidden = !!retour; if (retour) $('topBack').href = '#' + retour; $('topRight').innerHTML = droite || '';
 }
