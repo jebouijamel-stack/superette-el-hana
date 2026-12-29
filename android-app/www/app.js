@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.6.1';
+const VERSION = '1.6.2';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1206,7 +1206,8 @@ async function verifierMaj(main) {
    Grille de photos → toucher = +1 (au poids : on tape les grammes) ; appui long = quantité ; PAYER → ticket, reçu, rendu. */
 let VT = LS.get('vente', { n: 0, cur: [], h: [] }); if (!Array.isArray(VT.cur)) VT.cur = []; if (!Array.isArray(VT.h)) VT.h = [];
 VT.h = VT.h.filter(v => v && v.t > Date.now() - 62 * 864e5); /* on garde 2 mois d'historique */
-let VQ = { q: '', cat: '', s: false, n: 90 };
+let VQ = { q: '', cat: '', s: false, n: 90 }, VT_ANNUL = null;
+$('main').addEventListener('scroll', () => { if (VT_ANNUL) VT_ANNUL(); }, { passive: true });
 const svVT = () => LS.set('vente', VT);
 const vtTot = l => r3((l || VT.cur).reduce((s, x) => s + r3(x.pu * x.q), 0));
 const vtNb = () => VT.cur.reduce((s, x) => s + (x.kg ? 1 : x.q), 0);
@@ -1227,9 +1228,12 @@ function vtTouche(p) { if (ex(p).poids) vtPoids(p); else vtAjout(p, 1); }
 function vtListe() { const q = VQ.q.trim(); let r = q ? chercher(q, VQ.cat, 400).res : L.filter(p => !VQ.cat || cat(p) === VQ.cat).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   return r.filter(p => pv(p) > 0); }
 function vtTuile(p) { const n = vtQ(idA(p)); return `<button class="vt-t${n ? ' on' : ''}" data-act="vtadd" data-id="${esc(idA(p))}"><span class="vt-ph"${p.pid ? ` data-ph="${esc(p.pid)}"` : ''}><i>${initiales(p.nom)}</i></span>${n ? `<span class="vt-n">${n}</span>` : ''}<span class="vt-l"><b>${esc(p.nom)}</b><small>${f3(pv(p))}${ex(p).poids ? '/kg' : ''}</small></span></button>`; }
-function vtGrille() { const g = $('vtG0'); if (!g) return; const r = vtListe(); g.innerHTML = r.length ? r.slice(0, VQ.n).map(vtTuile).join('') : '<div class="empty" style="grid-column:1/-1">Aucun article avec un prix de vente</div>';
+function vtGrille() { const g = $('vtG0'); if (!g) return; VQ.dern = VQ.q.trim(); const r = vtListe(); g.innerHTML = r.length ? r.slice(0, VQ.n).map(vtTuile).join('') : '<div class="empty" style="grid-column:1/-1">Aucun article avec un prix de vente</div>';
   const plus = $('vtPlus'); if (plus) plus.style.display = r.length > VQ.n ? '' : 'none'; vignettes(g); }
-function vtMaj() { const b = $('vtPay'); if (b) b.innerHTML = `<b>PAYER</b><span>${f3(vtTot())} DT</span>`; const s = $('topSub'); if (s && R.r === 'vente') s.textContent = vtNb() ? vtNb() + ' article' + (vtNb() > 1 ? 's' : '') + ' dans le ticket' : 'Vente sur ce téléphone'; vtGrille(); }
+function vtMaj() { const b = $('vtPay'); if (b) b.innerHTML = `<b>PAYER</b><span>${f3(vtTot())} DT</span>`; const s = $('topSub'); if (s && R.r === 'vente') s.textContent = vtNb() ? vtNb() + ' article' + (vtNb() > 1 ? 's' : '') + ' dans le ticket' : 'Vente sur ce téléphone'; vtBadges(); }
+/* 1.6.2 : après un ajout on ne redessine plus toute la grille (photos comprises) : on met juste à jour les badges → réponse immédiate, même sur le H5 */
+function vtBadges() { const g = $('vtG0'); if (!g) return; const q = {}; for (const x of VT.cur) if (x.id) q[x.id] = (q[x.id] || 0) + (x.kg ? 1 : x.q);
+  for (const t of g.querySelectorAll('.vt-t')) { const n = q[t.dataset.id] || 0; t.classList.toggle('on', n > 0); let b = t.querySelector('.vt-n'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'vt-n'; t.insertBefore(b, t.children[1] || null); } b.textContent = n; } else if (b) b.remove(); } }
 function ecranVente(m) {
   entete('Ticket ' + (VT.n + 1), '', 'accueil', `<button class="ib" data-act="vtlibre" aria-label="Montant libre" style="font-weight:800;font-size:15px">123</button><button class="ib" data-act="vthist" aria-label="Ventes du jour">${ic('hist', 22)}</button>`);
   m.innerHTML = `<button class="vt-pay" id="vtPay" data-act="vtpay"></button>
@@ -1237,13 +1241,13 @@ function ecranVente(m) {
   ${VQ.s ? `<label class="search" style="margin-bottom:10px">${ic('search', 20)}<input id="vtQ" autocomplete="off" placeholder="Nom ou code-barres (français ou arabe)" value="${esc(VQ.q)}" style="flex:1;border:0;outline:0;background:none;font-size:16px;color:var(--t)"><button class="ib" data-act="vtqx" aria-label="Effacer">${ic('x', 20)}</button></label>` : ''}
   <div class="vt-g" id="vtG0"></div><button class="btn w" id="vtPlus" data-act="vtplus" style="margin-top:10px;display:none">Voir plus d’articles</button>
   <p style="text-align:center;color:var(--s);font-size:12.5px;margin:12px 0 4px">Ventes gardées sur ce téléphone · rien n’est envoyé au PC</p>`;
-  vtMaj();
-  const q = $('vtQ'); if (q) { q.addEventListener('input', () => { VQ.q = q.value; VQ.n = 90; vtGrille(); }); q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = q.value.trim(); const p = parCode(v); if (p) { vtTouche(p); q.value = VQ.q = ''; vtGrille(); } else { const r = vtListe(); if (r.length === 1) { vtTouche(r[0]); q.value = VQ.q = ''; vtGrille(); } } }); if (!q.value) setTimeout(() => q.focus(), 60); }
+  vtMaj(); vtGrille();
+  const q = $('vtQ'); let tQ = null; if (q) { q.addEventListener('input', () => { VQ.q = q.value; VQ.n = 90; clearTimeout(tQ); if (/^\d{4,}$/.test(q.value.trim())) return; /* code-barres en cours de saisie (scanner du H5) : on attend Entrée */ tQ = setTimeout(vtGrille, 180); }); q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); clearTimeout(tQ); const v = q.value.trim(); const p = parCode(v); if (p) { vtTouche(p); q.value = VQ.q = ''; if (VQ.dern) vtGrille(); } else { const r = vtListe(); if (r.length === 1) { vtTouche(r[0]); q.value = VQ.q = ''; if (VQ.dern) vtGrille(); } } }); if (!q.value) setTimeout(() => q.focus(), 60); }
   const g = $('vtG0'); let tL = null, long = false;
   g.addEventListener('contextmenu', e => e.preventDefault());
   g.addEventListener('pointerdown', e => { const t = e.target.closest('.vt-t'); if (!t) return; long = false; clearTimeout(tL); tL = setTimeout(() => { long = true; const p = trouverId(t.dataset.id); if (p) vtQte(p); }, 550); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => g.addEventListener(k, () => clearTimeout(tL)));
-  g.addEventListener('scroll', () => clearTimeout(tL), true); $('main').addEventListener('scroll', () => clearTimeout(tL), { passive: true });
+  VT_ANNUL = () => clearTimeout(tL); /* 1.6.2 : un seul écouteur scroll global (avant : un de plus à chaque ouverture de Vente) */
   g.addEventListener('click', e => { if (long) { e.stopPropagation(); e.preventDefault(); long = false; } }, true);
 }
 function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez un article'); return; }
@@ -1268,7 +1272,9 @@ function vtTicket() { if (!VT.cur.length) { toast('Le ticket est vide : touchez 
     Ri.oninput = rendu; Ri.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); b.querySelector('[data-y]').click(); } };
     b.querySelector('[data-z]').onclick = () => { fermer(); confirmer('Vider le ticket ?', 'Les articles du ticket seront retirés.', 'Vider', () => { VT.cur = []; svVT(); vtMaj(); }, true); };
     b.querySelector('[data-y]').onclick = () => { const t = vtTot(), r = num(Ri.value); if (Ri.value.trim() && (!isFinite(r) || r < t)) { toast('Somme reçue insuffisante'); Ri.focus(); return; }
-      VT.n += 1; VT.h.unshift({ no: VT.n, t: Date.now(), l: VT.cur.map(x => ({ nom: x.nom, pu: x.pu, q: x.q, kg: x.kg })), tot: t, recu: Ri.value.trim() ? r3(r) : null }); VT.cur = []; svVT(); fermer(); bip();
+      VT.n += 1; VT.h.unshift({ no: VT.n, t: Date.now(), l: VT.cur.map(x => ({ nom: x.nom, pu: x.pu, q: x.q, kg: x.kg })), tot: t, recu: Ri.value.trim() ? r3(r) : null }); const cur0 = VT.cur; VT.cur = [];
+      if (!LS.set('vente', VT)) { /* 1.6.2 : mémoire pleine → on garde l'historique le plus récent et on réessaie, sinon on ne perd pas le ticket */ VT.h = VT.h.filter(v => v.t > Date.now() - 31 * 864e5); if (!LS.set('vente', VT)) { VT.h.shift(); VT.n -= 1; VT.cur = cur0; toast('Mémoire pleine : vente NON enregistrée'); return; } }
+      fermer(); bip();
       toast('Vente ' + VT.n + ' encaissée : ' + f3(t) + ' DT' + (Ri.value.trim() ? ' · rendu ' + f3(r - t) : '')); entete('Ticket ' + (VT.n + 1), '', 'accueil', $('topRight').innerHTML); vtMaj(); };
     dess(); Lb.scrollTop = Lb.scrollHeight; /* 1.5.3 : on ouvre le ticket sur les derniers articles ajoutés */ });
 }
@@ -1284,6 +1290,12 @@ function vtDetail(v) { feuille(`<h3>Ticket ${v.no} · ${new Date(v.t).toLocaleTi
   <div style="display:flex;justify-content:space-between;margin:12px 2px;font-weight:800"><span>Total</span><span>${f3(v.tot)} DT</span></div>${v.recu != null ? `<div style="display:flex;justify-content:space-between;margin:0 2px 12px;color:var(--s);font-weight:700"><span>Reçu ${f3(v.recu)}</span><span>Rendu ${f3(v.recu - v.tot)}</span></div>` : ''}
   <div class="row"><button class="btn grow dan" data-z>Annuler la vente</button><button class="btn grow" data-x>Retour</button></div>`, b => { b.querySelector('[data-x]').onclick = () => { fermer(); setTimeout(vtHist, 60); };
     b.querySelector('[data-z]').onclick = () => { fermer(); setTimeout(() => confirmer('Annuler le ticket ' + v.no + ' ?', 'Il sera retiré des ventes du jour (' + f3(v.tot) + ' DT).', 'Annuler la vente', () => { VT.h = VT.h.filter(x => x !== v); svVT(); toast('Ticket ' + v.no + ' annulé'); }, true), 60); }; }); }
+/* 1.6.2 : scanner intégré (H5) dans la fenêtre Vente, même sans ouvrir la recherche : les chiffres tapés très vite puis Entrée = un code-barres */
+let VK = '', VKt = 0;
+document.addEventListener('keydown', e => { if (R.r !== 'vente' || !$('sheet').hidden) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  const now = Date.now(); if (now - VKt > 120) VK = ''; VKt = now;
+  if (e.key === 'Enter') { const c = VK; VK = ''; if (c.length >= 4) { e.preventDefault(); const p = parCode(c); if (p) vtTouche(p); else toast('Code-barres inconnu : ' + c); } return; }
+  if (e.key && e.key.length === 1 && /[0-9A-Za-z]/.test(e.key)) VK += e.key; });
 document.addEventListener('click', e => { const t = e.target.closest('[data-act^="vt"]'); if (!t) return; e.preventDefault(); e.stopPropagation(); const a = t.dataset.act;
   if (a === 'vtadd') { const p = trouverId(t.dataset.id); if (p) vtTouche(p); }
   else if (a === 'vtpay') vtTicket();
