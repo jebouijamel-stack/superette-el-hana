@@ -1411,7 +1411,7 @@ const kxTitreMois = m => kxDit(kxD(m + '-01'), { month: 'long', year: 'numeric' 
 function kxMois() {
   const D = kxDuMois(KXE.m), l = (k, v, g) => `<div class="kx-m${g ? ' g' : ''}"><span>${k}</span><b>${v}</b></div>`;
   return kxNav(kxTitreMois(KXE.m), 'kxmois') + `<div class="card kx-c">${l('Espèces', kxF(D.e))}${l('Achats', kxF(D.a))}${l('Total du mois', kxF(D.e + D.a) + ' DT', 1)}</div>` +
-  D.o.map((o, i) => `<div class="card kx-c"><div class="kx-h"><b>${esc(kxNom(i))}</b><small>${o.n} jour${o.n > 1 ? 's' : ''}</small></div>${l('Report des mois précédents', kxF(o.rep))}${l('Gagné', kxF(o.g))}${l('Acomptes', kxF(-o.a))}${l('Salaire payé', kxF(-o.s))}${l(o.r < 0 ? 'Acompte en trop' : 'Reste à payer', kxF(Math.abs(o.r)) + ' DT', 1)}</div>`).join('') +
+  D.o.map((o, i) => `<div class="card kx-c"><div class="kx-h"><b>${esc(kxNom(i))}</b><small>${o.n} jour${o.n > 1 ? 's' : ''}</small></div>${l('Report des mois précédents', kxF(o.rep))}${l('Gagné', kxF(o.g))}${l('Acomptes', kxF(-o.a))}${l('Salaire payé', kxF(-o.s))}${l(o.r < 0 ? 'Acompte en trop' : 'Reste à payer', kxF(Math.abs(o.r)) + ' DT', 1)}<button type="button" class="btn w kx-g" data-act="kxpdfs" data-i="${i}">PDF du salaire</button></div>`).join('') +
   `<div class="list">${D.js.length ? D.js.slice().reverse().map(j => { const d = KX.j[j], w = [0, 1].map(i => { const x = d.o[i], t = [x.p === 1 ? 'présent' : x.p === 0 ? 'absent' : '', x.a ? 'acompte ' + kxF(x.a) : '', x.s ? 'salaire payé ' + kxF(x.s) : ''].filter(Boolean); return t.length ? '<small>' + esc(kxNom(i)) + ' : ' + t.join(' · ') + '</small>' : ''; }).join('');
     return `<button type="button" class="kx-j" data-act="kxva" data-j="${j}"><span><b>${esc(kxDit(kxD(j), { weekday: 'short', day: 'numeric', month: 'short' }))}</b><b>${kxF(d.e + d.a)}</b></span><small>Espèces ${kxF(d.e)} · Achats ${kxF(d.a)}</small>${w}</button>`; }).join('') : '<div class="empty">Aucune journée enregistrée ce mois-ci.</div>'}</div>
   <button type="button" class="btn pri w kx-g" data-act="kxpdf">PDF du mois</button>`;
@@ -1452,6 +1452,7 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-act^
   else if (a === 'kxcopie') kxEnvoyerCopie().catch(er => toast('Copie impossible : ' + (er && er.message || er)));
   else if (a === 'kxrest') kxReprendre();
   else if (a === 'kxcache') { const n = kxCopie(); n.cache = !n.cache; if (kxSauve(n)) rendre(true, 1); }
+  else if (a === 'kxpdfs') { if (kxEnreg()) pdfSalaire(i, KXE.m).catch(er => toast('PDF impossible : ' + (er && er.message || er))); else aller('caisse'); }
   else if (a === 'kxpdf') { if (kxEnreg()) pdfCaisse(KXE.m).catch(er => toast('PDF impossible : ' + (er && er.message || er))); else aller('caisse'); }
 }, true);
 function kxOSauve() {
@@ -1486,16 +1487,39 @@ function kxReprendre() {
   f.addEventListener('cancel', () => f.remove()); f.click();
 }
 
-/* --- PDF du mois (A4, une page) --- */
-async function pdfCaisse(m) {
-  const D = kxDuMois(m), AQ = []; if (!D.js.length) { toast('Aucune journée ce mois-ci'); return; } if (!window.PDFLib) { toast('Module PDF absent'); return; }
-  const { PDFDocument, StandardFonts, rgb } = window.PDFLib, doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold), pg = doc.addPage([595.28, 841.89]);
+/* --- PDF (A4, une page) : le mois complet, ou le salaire d'un ouvrier --- */
+async function kxFeuillePdf(titre, m) {
+  if (!window.PDFLib) throw new Error('module PDF absent');
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib, AQ = [], doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold), pg = doc.addPage([595.28, 841.89]);
   const M = 34, cw = 595.28 - 2 * M, OR = rgb(0.76, 0.25, 0.05), NO = rgb(0.17, 0.17, 0.17), GR = rgb(0.45, 0.42, 0.4), FO = rgb(0.99, 0.96, 0.93);
   const net = s => String(s).replace(/−/g, '-').replace(/[\u00a0\u202f]/g, ' ');
   const T = (s, x, y, sz, f, c, al, w) => { s = net(s); f = f || F; if (AR_RE.test(s)) { AQ.push({ pg, t: s, x, y, sz, b: f === FB, col: c === OR ? '#C2410C' : c === GR ? '#73695f' : '#2b2b2b', w: w || 200, al }); return; }
     s = Array.from(s).map(k => { try { F.encodeText(k); return k; } catch (e) { return '?'; } }).join(''); while (w && s.length > 1 && f.widthOfTextAtSize(s, sz) > w) s = s.slice(0, -1); const l = f.widthOfTextAtSize(s, sz); pg.drawText(s, { x: al === 'r' ? x + w - l : al === 'c' ? x + (w - l) / 2 : x, y, size: sz, font: f, color: c || NO }); };
   let y = 841.89 - M;
-  T('SUPERETTE EL HANA', M, y - 14, 16, FB); T('FEUILLE DE CAISSE', M, y - 14, 13, FB, OR, 'r', cw); T('Montants en dinars tunisiens (DT)', M, y - 29, 9, F, GR); T(kxTitreMois(m), M, y - 30, 11, FB, NO, 'r', cw); y -= 40; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 2, color: OR });
+  T('SUPERETTE EL HANA', M, y - 14, 16, FB); T(titre, M, y - 14, 13, FB, OR, 'r', cw); T('Montants en dinars tunisiens (DT)', M, y - 29, 9, F, GR); T(kxTitreMois(m), M, y - 30, 11, FB, NO, 'r', cw); y -= 40; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 2, color: OR });
+  return { pg, F, FB, T, M, cw, OR, NO, GR, FO, rgb, y, fin: async (nom, dit) => { await cvFile(doc, AQ); await kxPartager(nom, kxB64(await doc.save()), 'application/pdf', dit); } };
+}
+/* salaire d'un ouvrier : jour par jour, puis le compte et les signatures */
+async function pdfSalaire(i, m) {
+  const D = kxDuMois(m), o = D.o[i], js = D.js.filter(j => { const w = KX.j[j].o[i]; return w.p != null || w.a || w.s; }); if (!js.length && !o.rep) { toast('Rien à imprimer pour ' + kxNom(i) + ' ce mois-ci'); return; }
+  const P = await kxFeuillePdf('RELEVÉ DE SALAIRE', m), { pg, F, FB, T, M, cw, OR, NO, GR, FO, rgb } = P; let y = P.y;
+  const finM = m + '-' + p2(kxNbJ(m + '-01')), sal = kxSal(i, finM), abs = js.filter(j => KX.j[j].o[i].p === 0).length;
+  y -= 24; T(kxNom(i), M, y, 16, FB, OR, '', cw * 0.55); T('Salaire du mois : ' + (sal ? kxF(sal) + ' DT' : '-'), M, y + 3, 10.5, FB, NO, 'r', cw);
+  y -= 14; T(o.n + ' jour' + (o.n > 1 ? 's' : '') + ' de présence, ' + abs + ' d’absence', M, y, 9.5, F, GR); if (sal) T('1 jour = ' + kxF(Math.round(sal / kxNbJ(finM))) + ' DT (mois de ' + kxNbJ(finM) + ' jours)', M, y, 9.5, F, GR, 'r', cw);
+  const W = [0.2, 0.14, 0.16, 0.16, 0.16, 0.18].map(x => x * cw), X = W.map((w, k) => M + W.slice(0, k).reduce((a, b) => a + b, 0)), L2 = (v, f, c) => v.forEach((s, k) => T(s, X[k] + 5, y, 8.6, f || (k === 5 ? FB : F), c || NO, k ? 'r' : '', W[k] - 10));
+  y -= 22; pg.drawRectangle({ x: M, y: y - 5, width: cw, height: 17, color: NO }); L2(['Date', 'Présent', 'Gagné', 'Acompte', 'Salaire payé', 'Reste'], FB, rgb(1, 1, 1));
+  let g = kxCompte(i, m + '-00').g; const z = v => (v ? kxF(v) : '-');
+  js.forEach((j, k) => { const w = KX.j[j].o[i], c = kxCompte(i, j); y -= 14.5; if (k % 2) pg.drawRectangle({ x: M, y: y - 4.3, width: cw, height: 14.5, color: FO }); L2([kxDit(kxD(j), { weekday: 'short' }).slice(0, 3) + ' ' + j.slice(8) + '/' + j.slice(5, 7), w.p === 1 ? 'Oui' : w.p === 0 ? 'Non' : '-', z(c.g - g), z(w.a), z(w.s), kxF(c.r)]); g = c.g; });
+  y -= 16; const bh = 98; pg.drawRectangle({ x: M, y: y - bh, width: cw, height: bh, borderColor: rgb(0.9, 0.84, 0.78), borderWidth: 1 });
+  [['Report des mois précédents', o.rep], ['Gagné (' + o.n + ' jour' + (o.n > 1 ? 's' : '') + ')', o.g], ['Acomptes déduits', -o.a], ['Salaire payé', -o.s]].forEach((l, k) => { const yy = y - 17 - k * 14.5; T(l[0], M + 12, yy, 10); T(kxF(l[1]), M + 12, yy, 10, FB, NO, 'r', cw - 24); });
+  pg.drawRectangle({ x: M + 1, y: y - bh + 1, width: cw - 2, height: 25, color: rgb(0.99, 0.92, 0.87) }); T(o.r < 0 ? 'ACOMPTE EN TROP' : 'RESTE À PAYER', M + 12, y - bh + 9, 12, FB); T(kxF(Math.abs(o.r)) + ' DT', M + 12, y - bh + 9, 13, FB, OR, 'r', cw - 24);
+  y -= bh + 12; const bw = (cw - 14) / 2; ['Signature de l’employeur', 'Signature de l’ouvrier'].forEach((s, k) => { const x = M + k * (bw + 14); pg.drawRectangle({ x, y: y - 56, width: bw, height: 56, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.8, borderDashArray: [3, 3] }); T(s, x + 8, y - 13, 9, F, GR); });
+  T('Édité le ' + kxIso(new Date()).split('-').reverse().join('/'), M, 18, 8, F, GR);
+  const nf = kxNom(i).normalize('NFD').replace(/[^A-Za-z0-9]+/g, '') || 'Ouvrier' + (i + 1); await P.fin('Salaire_' + nf + '_' + m + '.pdf', 'Imprimer ou envoyer le salaire');
+}
+async function pdfCaisse(m) {
+  const D = kxDuMois(m); if (!D.js.length) { toast('Aucune journée ce mois-ci'); return; }
+  const P = await kxFeuillePdf('FEUILLE DE CAISSE', m), { pg, F, FB, T, M, cw, OR, NO, FO, rgb } = P; let y = P.y;
   const col = [66, 57, 57, 61, 41, 49, 53, 41, 49, 53], ech = cw / col.reduce((a, b) => a + b, 0), W = col.map(x => x * ech), X = W.map((w, i) => M + W.slice(0, i).reduce((a, b) => a + b, 0));
   y -= 20; [0, 1].forEach(i => { const x = X[4 + 3 * i], w = W[4 + 3 * i] + W[5 + 3 * i] + W[6 + 3 * i]; pg.drawRectangle({ x: x + 1, y: y - 5, width: w - 2, height: 16, color: rgb(0.99, 0.92, 0.87) }); T(kxNom(i), x + 4, y, 9.5, FB, OR, 'c', w - 8); });
   y -= 19; pg.drawRectangle({ x: M, y: y - 5, width: cw, height: 17, color: NO }); ['Date', 'Espèces', 'Achats', 'Total', 'Présent', 'Acompte', 'Payé', 'Présent', 'Acompte', 'Payé'].forEach((h, i) => T(h, X[i] + 3, y, 8, FB, rgb(1, 1, 1), i ? 'r' : '', W[i] - 6));
@@ -1504,7 +1528,7 @@ async function pdfCaisse(m) {
   y -= 18; pg.drawRectangle({ x: M, y: y - 5, width: cw, height: 17, color: rgb(0.99, 0.92, 0.87) }); ligne(['Total', kxF(D.e), kxF(D.a), kxF(D.e + D.a)].concat(...D.o.map(o => [o.n + ' j', z(o.a), z(o.s)])), FB);
   y -= 22; const bw = (cw - 14) / 2; D.o.forEach((o, i) => { const x = M + i * (bw + 14); pg.drawRectangle({ x, y: y - 98, width: bw, height: 98, borderColor: rgb(0.9, 0.84, 0.78), borderWidth: 1 }); T(kxNom(i), x + 10, y - 16, 11, FB, OR, '', bw - 20);
     [['Report des mois précédents', o.rep], ['Gagné (' + o.n + ' jour' + (o.n > 1 ? 's' : '') + ')', o.g], ['Acomptes', -o.a], ['Salaire payé', -o.s], [o.r < 0 ? 'ACOMPTE EN TROP' : 'RESTE À PAYER', Math.abs(o.r)]].forEach((l, k) => { const f = k === 4 ? FB : F, yy = y - 32 - k * 14.5; T(l[0], x + 10, yy, k === 4 ? 10 : 9, f); T(kxF(l[1]) + (k === 4 ? ' DT' : ''), x + 10, yy, k === 4 ? 10 : 9, FB, NO, 'r', bw - 20); }); });
-  await cvFile(doc, AQ); await kxPartager('Caisse_' + m + '.pdf', kxB64(await doc.save()), 'application/pdf', 'Imprimer ou envoyer la feuille de caisse');
+  await P.fin('Caisse_' + m + '.pdf', 'Imprimer ou envoyer la feuille de caisse');
 }
 
 /* --- widget « Feuille de caisse » : le téléphone lit ce petit fichier pour l'afficher sur l'écran d'accueil --- */
