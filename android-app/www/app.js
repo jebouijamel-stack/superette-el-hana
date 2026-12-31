@@ -1364,7 +1364,7 @@ function kxBr(j) { const d = KX.j[j], t = v => (v ? kxBrut(v) : ''); return { j,
 function kxLu() { const b = KXE.br; return { e: kxLire(b.e), a: kxLire(b.a), o: b.o.map(w => ({ p: w.p, a: kxLire(w.a), s: kxLire(w.s) })) }; }
 function kxEnreg() {                                          // true si la journée est enregistrée (ou s'il n'y a rien à garder)
   const b = KXE.br; if (!b || !b.sale) return true; const v = kxLu();
-  const mal = [['kxe', v.e], ['kxa', v.a], ['kxa0', v.o[0].a], ['kxs0', v.o[0].s], ['kxa1', v.o[1].a], ['kxs1', v.o[1].s]].find(z => Number.isNaN(z[1]));
+  const mal = [['kxe', v.e], ['kxa', v.a], ['kxa0', v.o[0].a], ['kxa1', v.o[1].a]].find(z => Number.isNaN(z[1]));
   if (mal) { toast('Montant invalide : écrivez par exemple 145,500'); const e = $(mal[0]); if (e) e.focus(); return false; }
   const vide = v.e == null && v.a == null && v.o.every(w => w.p == null && w.a == null && w.s == null);
   const n = kxCopie(); if (vide) { if (KX.j[b.j]) { toast('Tout est vide : pour supprimer la journée, touchez « Effacer cette journée »'); return false; } KXE.br = null; return true; }
@@ -1391,8 +1391,8 @@ function kxJour() {
   <div class="kx-t"><span>3. Total (1+2)</span><b id="kxT"></b></div>` +
   [0, 1].map(i => `<div class="card kx-c"><div class="kx-h"><b>${esc(kxNom(i))}</b><small id="kxG${i}"></small></div>
    <div class="kx-p">${[[1, 'Présent'], [0, 'Absent']].map(([k, t]) => `<button type="button" class="${b.o[i].p === k ? 'on' : ''}" data-act="kxpres" data-i="${i}" data-p="${k}" aria-pressed="${b.o[i].p === k}">${t}</button>`).join('')}</div>
-   ${kxCh('kxa' + i, '4. Acompte', b.o[i].a, '0,000')}${kxCh('kxs' + i, 'Salaire payé', b.o[i].s, 'si payé ce jour')}
-   <div class="kx-r"><span id="kxL${i}"></span><b id="kxR${i}"></b></div></div>`).join('') +
+   ${kxCh('kxa' + i, '4. Acompte', b.o[i].a, '0,000')}${b.o[i].s ? `<div class="kx-l"><span>Salaire payé : <b>${esc(b.o[i].s)}</b></span><button type="button" class="btn kx-x" data-act="kxspx" data-i="${i}">Annuler</button></div>` : ''}
+   <div class="kx-r"><span id="kxL${i}"></span><b id="kxR${i}"></b></div>${b.o[i].s ? '' : `<button type="button" class="btn w kx-g" id="kxP${i}" data-act="kxpaye" data-i="${i}">Il a pris tout son salaire</button>`}</div>`).join('') +
   `<button type="button" class="btn pri w kx-g" data-act="kxsave">Enregistrer la journée</button>${KX.j[KXE.j] ? '<button type="button" class="btn dan w kx-g" data-act="kxdel">Effacer cette journée</button>' : ''}`;
 }
 function kxTot() {
@@ -1401,7 +1401,7 @@ function kxTot() {
   const J = Object.assign({}, KX.j, { [b.j]: { o: v.o.map(w => ({ p: w.p, a: w.a || 0, s: w.s || 0 })) } });
   for (const i of [0, 1]) { const w = v.o[i], sal = kxSal(i, b.j), un = Math.round(sal / kxNbJ(b.j)), c = kxCompte(i, b.j, J), mal = Number.isNaN(w.a) || Number.isNaN(w.s);
     $('kxG' + i).textContent = !sal ? 'Salaire à indiquer (Ouvriers)' : w.p == null ? '1 jour = ' + kxF(un) : 'Gagné ce jour : ' + (w.p ? kxF(un) : '0,000');
-    $('kxL' + i).textContent = c.r < 0 && !mal ? 'Acompte en trop' : 'Reste à payer'; $('kxR' + i).textContent = mal ? '—' : kxF(Math.abs(c.r)) + ' DT'; }
+    $('kxL' + i).textContent = c.r < 0 && !mal ? 'Acompte en trop' : 'Reste à payer'; $('kxR' + i).textContent = mal ? '—' : kxF(Math.abs(c.r)) + ' DT'; const bp = $('kxP' + i); if (bp) bp.disabled = mal || c.r <= 0; }
 }
 function kxDuMois(m) {
   const js = Object.keys(KX.j).filter(j => j.startsWith(m + '-')).sort(), s = k => js.reduce((t, j) => t + KX.j[j][k], 0);
@@ -1445,9 +1445,10 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-act^
   else if (a === 'kxsave') { if (!KXE.br.sale) { toast(KX.j[KXE.j] ? 'Journée déjà enregistrée' : 'Entrez au moins un montant ou une présence'); return; } if (kxEnreg()) { toast(KX.j[KXE.j] ? 'Journée enregistrée' : 'Rien à enregistrer'); rendre(true, 1); } }
   else if (a === 'kxdel') { const j = KXE.j, d = KX.j[j]; if (!d) return; confirmer('Effacer cette journée ?', esc(kxDit(kxD(j), { weekday: 'long', day: 'numeric', month: 'long' })) + ' — les acomptes et présences de ce jour seront aussi effacés.', 'Effacer', () => { const n = kxCopie(); delete n.j[j]; if (!kxSauve(n)) return; KXE.br = null; rendre();
     barreAnnuler('Journée effacée', () => { const r = kxCopie(); r.j[j] = d; if (kxSauve(r)) { if (KXE.br && KXE.br.j === j) KXE.br = null; if (R.r === 'caisse') rendre(); } }); }, true); }
-  else if (a === 'kxpaye') { if (KXE.bo && KXE.bo.sale) { toast('Enregistrez d’abord les ouvriers'); return; } if (!kxEnreg()) { aller('caisse'); return; } const auj = kxIso(new Date()), r = kxCompte(i, auj).r; if (r <= 0) { rendre(); return; }
-    confirmer(kxNom(i) + ' a pris ' + kxF(r) + ' DT ?', 'Le paiement est noté à la date d’aujourd’hui et le reste à payer revient à 0,000.', 'Oui, payé', () => { const n = kxCopie(), av = KX.j[auj]; if (!n.j[auj]) n.j[auj] = { e: 0, a: 0, o: [{ p: null, a: 0, s: 0 }, { p: null, a: 0, s: 0 }] }; n.j[auj].o[i].s += r; if (!kxSauve(n)) return; KXE.br = null; rendre(true, 1);
+  else if (a === 'kxpaye') { if (KXE.bo && KXE.bo.sale) { toast('Enregistrez d’abord les ouvriers'); return; } const ici = R.a !== 'ouvriers', auj = ici ? KXE.j : kxIso(new Date()); if (!kxEnreg()) { if (!ici) aller('caisse'); return; } if (ici) rendre(true, 1); const r = kxCompte(i, auj).r; if (r <= 0) { rendre(); return; }
+    confirmer(kxNom(i) + ' a pris ' + kxF(r) + ' DT ?', 'Le paiement est noté au ' + auj.split('-').reverse().join('/') + ' et le reste à payer revient à 0,000. S’il prend seulement une partie, notez-la dans « Acompte ».', 'Oui, payé', () => { const n = kxCopie(), av = KX.j[auj]; if (!n.j[auj]) n.j[auj] = { e: 0, a: 0, o: [{ p: null, a: 0, s: 0 }, { p: null, a: 0, s: 0 }] }; n.j[auj].o[i].s += r; if (!kxSauve(n)) return; KXE.br = null; rendre(true, 1);
       barreAnnuler('Salaire payé noté', () => { const x = kxCopie(); if (!x.j[auj]) return; x.j[auj].o[i].s = Math.max(0, x.j[auj].o[i].s - r); if (!av && !x.j[auj].e && !x.j[auj].a && x.j[auj].o.every(w => w.p == null && !w.a && !w.s)) delete x.j[auj]; if (kxSauve(x)) { KXE.br = null; if (R.r === 'caisse') rendre(true, 1); } }); }); }
+  else if (a === 'kxspx') { if (!kxEnreg()) return; rendre(true, 1); const j = KXE.j; confirmer('Annuler ce salaire payé ?', esc(kxNom(i)) + ' : ' + kxF(KX.j[j].o[i].s) + ' DT seront remis dans le reste à payer.', 'Oui, annuler', () => { const n = kxCopie(); n.j[j].o[i].s = 0; if (kxSauve(n)) { KXE.br = null; rendre(true, 1); toast('Salaire payé annulé'); } }, true); }
   else if (a === 'kxosave') kxOSauve();
   else if (a === 'kxcopie') kxEnvoyerCopie().catch(er => toast('Copie impossible : ' + (er && er.message || er)));
   else if (a === 'kxrest') kxReprendre();

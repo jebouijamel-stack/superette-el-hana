@@ -456,3 +456,4 @@ body.kpkb .ver-n{font-size:16px;text-align:left}
 .kx-j{display:block;width:100%;border:0;background:none;color:var(--t);text-align:left;padding:10px 14px;font-variant-numeric:tabular-nums}.list>.kx-j+.kx-j{border-top:1px solid var(--b)}
 .kx-j span{display:flex;justify-content:space-between;gap:10px}.kx-j b{font-weight:800}.kx-j small{display:block;color:var(--s);font-size:13.5px;overflow-wrap:anywhere}
 .kx-n{margin:4px 0;font-size:14px;line-height:1.45;color:var(--s)}.kx-n b{color:var(--t)}
+.kx-l .kx-x{height:40px;font-size:14px;padding:0 14px}
