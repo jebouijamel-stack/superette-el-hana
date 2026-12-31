@@ -121,12 +121,12 @@ const CHAMPS = ['fNom', 'fCode', 'fCat', 'fAch', 'fVen', 'fMg', 'fUn', 'fCt'];
 function retenirForm() { const f = {}; CHAMPS.forEach(i => { const e = $(i); if (e) f[i] = e.value; }); const k = $('fKg'); if (k) f.fKg = k.checked;
   LS.set('phc', { h: location.hash, t: Date.now(), f, codes: BROUILLON ? BROUILLON.codes : [], arr: ARR }); }
 function reduireImg(url) { return new Promise(ok => { const im = new Image(); im.onload = () => { const s = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); let d = c.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.85); ok(d); }; im.onerror = () => ok(null); im.src = url; }); }
-/* 1.3.9 : boutons du widget « Raccourcis » (elhana://verif, saisie, ajout, sync) — 1.7.0 : widget « Feuille de caisse » (caisse, caissemois) */
+/* 1.3.9 : boutons du widget « Raccourcis » (elhana://verif, saisie, ajout, sync) — 1.7.0 : widget « Feuille de caisse » (caisse, caisseesp, caisseach, caisseun, caissedeux) */
 function depuisWidget(url) {
   const e = (/^elhana:\/\/([a-z]+)/.exec(url || '') || [])[1]; if (!e) return;
   if (e === 'verif' || e === 'saisie' || e === 'ajout') aller(e); /* 1.4.0 : Vérif. prix ouvre l'écran sans lancer la caméra */
-  else if (e === 'caisse') { const j = kxIso(new Date()); if (KXE.br && KXE.br.sale) aller('caisse'); else kxVa(j); }
-  else if (e === 'caissemois') { KXE.vu = kxIso(new Date()); if (!KXE.j) KXE.j = KXE.vu; KXE.m = KXE.vu.slice(0, 7); aller('caisse/mois'); }
+  else if (/^caisse(esp|ach|un|deux)?$/.test(e)) { if (KXE.br && KXE.br.sale) aller('caisse'); else { KXE.vu = kxIso(new Date()); kxVa(KXE.vu); }
+    const c = { caisseesp: 'kxe', caisseach: 'kxa', caisseun: 'kxa0', caissedeux: 'kxa1' }[e]; if (c) setTimeout(() => { const x = $(c); if (x) { x.scrollIntoView({ block: 'center' }); x.focus(); } }, 250); }
   else if (e === 'sync') { aller('synchro'); toast('Synchronisation…'); synchro(true).then(() => toast(ST.err ? 'Échec : ' + ST.err : 'À jour')); }
 }
 if (natif && CAP.Plugins && CAP.Plugins.App && CAP.Plugins.App.addListener) {
@@ -1530,7 +1530,7 @@ async function pdfCaisse(m) {
 /* --- widget « Feuille de caisse » : le téléphone lit ce petit fichier pour l'afficher sur l'écran d'accueil --- */
 let KX_W = Promise.resolve();
 function kxWidget() { if (!natif) return; const auj = kxIso(new Date()), d = KX.j[auj];
-  const data = JSON.stringify({ jour: d ? auj : '', total: d ? kxF(d.e + d.a) + ' DT' : '', cache: KX.cache, o: [0, 1].map(i => { const r = kxCompte(i, auj).r; return { n: kxNom(i), r: kxF(r) }; }) });
+  const data = JSON.stringify({ jour: d ? auj : '', e: d ? kxF(d.e) : '', a: d ? kxF(d.a) : '', cache: KX.cache, o: [0, 1].map(i => { const r = kxCompte(i, auj).r; return { n: kxNom(i), r: kxF(r) }; }) });
   KX_W = KX_W.then(() => plug('Filesystem', 'writeFile', { path: 'caisse_widget.json', data, directory: 'DATA', encoding: 'utf8' })).catch(() => {}); }
 setTimeout(kxWidget, 1500);
 

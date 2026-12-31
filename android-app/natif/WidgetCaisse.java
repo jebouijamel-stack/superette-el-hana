@@ -7,7 +7,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -20,7 +19,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Widget « Feuille de caisse » : total du jour, reste à payer de chaque ouvrier, et 2 boutons.
+/** Widget « Feuille de caisse » : espèces et achats du jour, reste à payer des 2 ouvriers ; chaque case ouvre son champ.
     Les montants viennent du petit fichier caisse_widget.json écrit par l'application (kxWidget dans app.js). */
 public class WidgetCaisse extends AppWidgetProvider {
     @Override
@@ -42,23 +41,26 @@ public class WidgetCaisse extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_caisse);
         Date d = new Date();
         v.setTextViewText(R.id.wc_date, new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(d));
-        String total = "À remplir", n1 = "Ouvrier 1", n2 = "Ouvrier 2", r1 = "—", r2 = "—";
-        boolean cache = false;
+        String e = "À remplir", a = "À remplir", r1 = "—", r2 = "—", n1 = "Ouvrier 1", n2 = "Ouvrier 2";
         try {
             JSONObject o = new JSONObject(lire(new File(c.getFilesDir(), "caisse_widget.json")));
-            cache = o.optBoolean("cache", false);
-            if (new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(d).equals(o.optString("jour"))) total = cache ? "Enregistré" : o.optString("total", total);
-            JSONArray a = o.getJSONArray("o");
-            n1 = a.getJSONObject(0).optString("n", n1); r1 = a.getJSONObject(0).optString("r", r1);
-            n2 = a.getJSONObject(1).optString("n", n2); r2 = a.getJSONObject(1).optString("r", r2);
-        } catch (Exception e) { /* rien d'enregistré pour le moment */ }
-        v.setTextViewText(R.id.wc_total, total);
-        v.setTextViewText(R.id.wc_n1, n1); v.setTextViewText(R.id.wc_r1, r1);
-        v.setTextViewText(R.id.wc_n2, n2); v.setTextViewText(R.id.wc_r2, r2);
-        v.setViewVisibility(R.id.wc_ouvriers, cache ? View.GONE : View.VISIBLE);
+            boolean cache = o.optBoolean("cache", false);
+            if (new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(d).equals(o.optString("jour"))) {
+                e = cache ? "Enregistré" : o.optString("e", e);
+                a = cache ? "Enregistré" : o.optString("a", a);
+            }
+            JSONArray l = o.getJSONArray("o");
+            n1 = l.getJSONObject(0).optString("n", n1); r1 = cache ? "•••" : l.getJSONObject(0).optString("r", r1);
+            n2 = l.getJSONObject(1).optString("n", n2); r2 = cache ? "•••" : l.getJSONObject(1).optString("r", r2);
+        } catch (Exception x) { /* rien d'enregistré pour le moment */ }
+        v.setTextViewText(R.id.wc_esp_v, e); v.setTextViewText(R.id.wc_ach_v, a);
+        v.setTextViewText(R.id.wc_o1_n, n1); v.setTextViewText(R.id.wc_o1_v, r1);
+        v.setTextViewText(R.id.wc_o2_n, n2); v.setTextViewText(R.id.wc_o2_v, r2);
         lien(c, v, R.id.wc_racine, "caisse", 11);
-        lien(c, v, R.id.wc_jour, "caisse", 12);
-        lien(c, v, R.id.wc_mois, "caissemois", 13);
+        lien(c, v, R.id.wc_esp, "caisseesp", 12);
+        lien(c, v, R.id.wc_ach, "caisseach", 13);
+        lien(c, v, R.id.wc_o1, "caisseun", 14);
+        lien(c, v, R.id.wc_o2, "caissedeux", 15);
         return v;
     }
 
