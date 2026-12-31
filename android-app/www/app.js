@@ -1499,21 +1499,16 @@ async function kxFeuillePdf(titre, m) {
   T('SUPERETTE EL HANA', M, y - 14, 16, FB); T(titre, M, y - 14, 13, FB, OR, 'r', cw); T('Montants en dinars tunisiens (DT)', M, y - 29, 9, F, GR); T(kxTitreMois(m), M, y - 30, 11, FB, NO, 'r', cw); y -= 40; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 2, color: OR });
   return { pg, F, FB, T, M, cw, OR, NO, GR, FO, rgb, y, fin: async (nom, dit) => { await cvFile(doc, AQ); await kxPartager(nom, kxB64(await doc.save()), 'application/pdf', dit); } };
 }
-/* salaire d'un ouvrier : jour par jour, puis le compte et les signatures */
+/* salaire d'un ouvrier pour le mois entier : le compte et les signatures, sans la liste des jours */
 async function pdfSalaire(i, m) {
   const D = kxDuMois(m), o = D.o[i], js = D.js.filter(j => { const w = KX.j[j].o[i]; return w.p != null || w.a || w.s; }); if (!js.length && !o.rep) { toast('Rien à imprimer pour ' + kxNom(i) + ' ce mois-ci'); return; }
   const P = await kxFeuillePdf('RELEVÉ DE SALAIRE', m), { pg, F, FB, T, M, cw, OR, NO, GR, FO, rgb } = P; let y = P.y;
   const finM = m + '-' + p2(kxNbJ(m + '-01')), sal = kxSal(i, finM), abs = js.filter(j => KX.j[j].o[i].p === 0).length;
-  y -= 24; T(kxNom(i), M, y, 16, FB, OR, '', cw * 0.55); T('Salaire du mois : ' + (sal ? kxF(sal) + ' DT' : '-'), M, y + 3, 10.5, FB, NO, 'r', cw);
-  y -= 14; T(o.n + ' jour' + (o.n > 1 ? 's' : '') + ' de présence, ' + abs + ' d’absence', M, y, 9.5, F, GR); if (sal) T('1 jour = ' + kxF(Math.round(sal / kxNbJ(finM))) + ' DT (mois de ' + kxNbJ(finM) + ' jours)', M, y, 9.5, F, GR, 'r', cw);
-  const W = [0.2, 0.14, 0.16, 0.16, 0.16, 0.18].map(x => x * cw), X = W.map((w, k) => M + W.slice(0, k).reduce((a, b) => a + b, 0)), L2 = (v, f, c) => v.forEach((s, k) => T(s, X[k] + 5, y, 8.6, f || (k === 5 ? FB : F), c || NO, k ? 'r' : '', W[k] - 10));
-  y -= 22; pg.drawRectangle({ x: M, y: y - 5, width: cw, height: 17, color: NO }); L2(['Date', 'Présent', 'Gagné', 'Acompte', 'Salaire payé', 'Reste'], FB, rgb(1, 1, 1));
-  let g = kxCompte(i, m + '-00').g; const z = v => (v ? kxF(v) : '-');
-  js.forEach((j, k) => { const w = KX.j[j].o[i], c = kxCompte(i, j); y -= 14.5; if (k % 2) pg.drawRectangle({ x: M, y: y - 4.3, width: cw, height: 14.5, color: FO }); L2([kxDit(kxD(j), { weekday: 'short' }).slice(0, 3) + ' ' + j.slice(8) + '/' + j.slice(5, 7), w.p === 1 ? 'Oui' : w.p === 0 ? 'Non' : '-', z(c.g - g), z(w.a), z(w.s), kxF(c.r)]); g = c.g; });
-  y -= 16; const bh = 98; pg.drawRectangle({ x: M, y: y - bh, width: cw, height: bh, borderColor: rgb(0.9, 0.84, 0.78), borderWidth: 1 });
-  [['Report des mois précédents', o.rep], ['Gagné (' + o.n + ' jour' + (o.n > 1 ? 's' : '') + ')', o.g], ['Acomptes déduits', -o.a], ['Salaire payé', -o.s]].forEach((l, k) => { const yy = y - 17 - k * 14.5; T(l[0], M + 12, yy, 10); T(kxF(l[1]), M + 12, yy, 10, FB, NO, 'r', cw - 24); });
-  pg.drawRectangle({ x: M + 1, y: y - bh + 1, width: cw - 2, height: 25, color: rgb(0.99, 0.92, 0.87) }); T(o.r < 0 ? 'ACOMPTE EN TROP' : 'RESTE À PAYER', M + 12, y - bh + 9, 12, FB); T(kxF(Math.abs(o.r)) + ' DT', M + 12, y - bh + 9, 13, FB, OR, 'r', cw - 24);
-  y -= bh + 12; const bw = (cw - 14) / 2; ['Signature de l’employeur', 'Signature de l’ouvrier'].forEach((s, k) => { const x = M + k * (bw + 14); pg.drawRectangle({ x, y: y - 56, width: bw, height: 56, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.8, borderDashArray: [3, 3] }); T(s, x + 8, y - 13, 9, F, GR); });
+  y -= 34; T(kxNom(i), M, y, 20, FB, OR, '', cw * 0.55); T('Salaire du mois : ' + (sal ? kxF(sal) + ' DT' : '-'), M, y + 2, 13, FB, NO, 'r', cw);
+  y -= 20; pg.drawRectangle({ x: M, y: y - 178, width: cw, height: 178, borderColor: rgb(0.9, 0.84, 0.78), borderWidth: 1 });
+  [['Jours de présence', String(o.n)], ['Jours d’absence', String(abs)], ['Report des mois précédents', kxF(o.rep)], ['Gagné ce mois', kxF(o.g)], ['Acomptes déduits', kxF(-o.a)], ['Salaire payé', kxF(-o.s)]].forEach((l, k) => { const yy = y - 21 - k * 23; if (k % 2) pg.drawRectangle({ x: M + 1, y: yy - 7.5, width: cw - 2, height: 23, color: FO }); T(l[0], M + 14, yy, 12); T(l[1], M + 14, yy, 12, FB, NO, 'r', cw - 28); });
+  pg.drawRectangle({ x: M + 1, y: y - 177, width: cw - 2, height: 34, color: rgb(0.99, 0.92, 0.87) }); T(o.r < 0 ? 'ACOMPTE EN TROP' : 'RESTE À PAYER', M + 14, y - 165, 14, FB); T(kxF(Math.abs(o.r)) + ' DT', M + 14, y - 166, 17, FB, OR, 'r', cw - 28);
+  y -= 196; const bw = (cw - 14) / 2; ['Signature de l’employeur', 'Signature de l’ouvrier'].forEach((s, k) => { const x = M + k * (bw + 14); pg.drawRectangle({ x, y: y - 76, width: bw, height: 76, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.8, borderDashArray: [3, 3] }); T(s, x + 10, y - 16, 10, F, GR); });
   T('Édité le ' + kxIso(new Date()).split('-').reverse().join('/'), M, 18, 8, F, GR);
   const nf = kxNom(i).normalize('NFD').replace(/[^A-Za-z0-9]+/g, '') || 'Ouvrier' + (i + 1); await P.fin('Salaire_' + nf + '_' + m + '.pdf', 'Imprimer ou envoyer le salaire');
 }
