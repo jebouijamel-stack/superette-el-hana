@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Petite fenêtre de saisie ouverte depuis le widget « Feuille de caisse » -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/sc_titre" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#2B2B2B" android:textSize="22sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/sc_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#7A6F66" android:textSize="14sp"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/sc_presence" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+        <TextView android:id="@+id/sc_present" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/w_btn" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Présent" android:textColor="#2B2B2B" android:textSize="16sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/sc_absent" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/w_btn" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Absent" android:textColor="#2B2B2B" android:textSize="16sp" android:textStyle="bold"/>
+    </LinearLayout>
+    <TextView android:id="@+id/sc_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:labelFor="@+id/sc_champ" android:textColor="#2B2B2B" android:textSize="15sp" android:textStyle="bold"/>
+    <EditText android:id="@+id/sc_champ" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="6dp" android:background="@drawable/w_btn" android:digits="0123456789,." android:gravity="center_vertical|end" android:hint="0,000" android:imeOptions="actionDone" android:importantForAutofill="no" android:inputType="numberDecimal" android:maxLength="14" android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="#2B2B2B" android:textColorHint="#8F857C" android:textSize="24sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/sc_reste" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="#C2410C" android:textSize="17sp" android:textStyle="bold"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
+        <TextView android:id="@+id/sc_annuler" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/w_btn" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Annuler" android:textColor="#2B2B2B" android:textSize="16sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/sc_ok" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/w_total" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enregistrer" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold"/>
+    </LinearLayout>
+    <TextView android:id="@+id/sc_tout" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="4dp" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Ouvrir toute la feuille" android:textColor="#7A6F66" android:textSize="14sp"/>
+</LinearLayout>
+</ScrollView>

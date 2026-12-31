@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1330,7 +1330,7 @@ function kxPropre(x) {
   for (const k of Object.keys(src)) { const d = src[k]; if (!KX_J.test(k) || !d || typeof d !== 'object') continue; const o = Array.isArray(d.o) ? d.o : [];
     j[k] = { e: kxEnt(d.e), a: kxEnt(d.a), o: [0, 1].map(i => { const w = o[i] || {}; return { p: w.p === 1 || w.p === 0 ? w.p : null, a: kxEnt(w.a), s: kxEnt(w.s) }; }) }; }
   const O = Array.isArray(x.o) ? x.o : [];
-  return { j, o: [0, 1].map(i => { const w = O[i] || {}; return { n: String(w.n || '').slice(0, 30), dep: kxEnt(w.dep), sal: (Array.isArray(w.sal) ? w.sal : []).filter(z => z && KX_J.test(z.d) && kxEnt(z.s)).map(z => ({ d: z.d, s: z.s })).sort((a, b) => (a.d < b.d ? -1 : 1)) }; }), cache: !!x.cache, cp: Number(x.cp) || 0 };
+  return { j, o: [0, 1].map(i => { const w = O[i] || {}; return { n: String(w.n || '').slice(0, 30), dep: kxEnt(w.dep), sal: (Array.isArray(w.sal) ? w.sal : []).filter(z => z && KX_J.test(z.d) && kxEnt(z.s)).map(z => ({ d: z.d, s: z.s })).sort((a, b) => (a.d < b.d ? -1 : 1)) }; }), cache: !!x.cache, cp: Number(x.cp) || 0, wid: kxEnt(x.wid) };
 }
 let KX = kxPropre(LS.get('caisse', null));
 let KXE = { j: '', m: '', vu: '', br: null, bo: null };      // jour affiché, mois affiché, brouillon de la journée, brouillon des ouvriers
@@ -1483,7 +1483,7 @@ function kxReprendre() {
   const f = document.createElement('input'); f.type = 'file'; f.style.display = 'none'; document.body.appendChild(f);
   f.onchange = async () => { const x = f.files[0]; f.remove(); if (!x) return; let o = null; try { if (x.size < 6e6) o = JSON.parse(await x.text()); } catch (e) {}
     if (!o || o.elhanaCaisse !== 1 || !o.caisse) { toast('Ce fichier n’est pas une copie de la feuille de caisse'); return; }
-    const n = kxPropre(o.caisse), nb = Object.keys(n.j).length, js = Object.keys(n.j).sort(), ici = Object.keys(KX.j).length, fr = j => j.split('-').reverse().join('/');
+    const n = kxPropre(o.caisse); n.wid = KX.wid; /* saisies du widget déjà reprises sur CE téléphone */ const nb = Object.keys(n.j).length, js = Object.keys(n.j).sort(), ici = Object.keys(KX.j).length, fr = j => j.split('-').reverse().join('/');
     confirmer('Reprendre cette copie ?', `La copie contient <b>${nb} journée${nb > 1 ? 's' : ''}</b>${nb ? ' (du ' + fr(js[0]) + ' au ' + fr(js[nb - 1]) + ')' : ''}. Elle remplace les <b>${ici}</b> journée(s) de ce téléphone.`, 'Remplacer', () => { const av = KX; if (!kxSauve(n)) return; KXE.br = KXE.bo = null; rendre(); barreAnnuler('Copie reprise', () => { if (kxSauve(av)) { KXE.br = KXE.bo = null; if (R.r === 'caisse') rendre(); } }); }, true); };
   f.addEventListener('cancel', () => f.remove()); f.click();
 }
@@ -1529,10 +1529,26 @@ async function pdfCaisse(m) {
 
 /* --- widget « Feuille de caisse » : le téléphone lit ce petit fichier pour l'afficher sur l'écran d'accueil --- */
 let KX_W = Promise.resolve();
-function kxWidget() { if (!natif) return; const auj = kxIso(new Date()), d = KX.j[auj];
-  const data = JSON.stringify({ jour: d ? auj : '', e: d ? kxF(d.e) : '', a: d ? kxF(d.a) : '', cache: KX.cache, o: [0, 1].map(i => { const r = kxCompte(i, auj).r; return { n: kxNom(i), r: kxF(r) }; }) });
+function kxEtatWidget() { const auj = kxIso(new Date()), v = kxD(auj), d = KX.j[auj]; v.setDate(v.getDate() - 1); const hier = kxIso(v);
+  return { jour: auj, wid: KX.wid, cache: KX.cache, e: d ? d.e : 0, a: d ? d.a : 0, o: [0, 1].map(i => { const w = d ? d.o[i] : {}; return { n: kxNom(i), avant: kxCompte(i, hier).r, p: w.p == null ? -1 : w.p, a: w.a || 0, s: w.s || 0, sal: KX.o[i].sal }; }) }; }
+function kxWidget() { if (!natif) return; const data = JSON.stringify(kxEtatWidget());
   KX_W = KX_W.then(() => plug('Filesystem', 'writeFile', { path: 'caisse_widget.json', data, directory: 'DATA', encoding: 'utf8' })).catch(() => {}); }
-setTimeout(kxWidget, 1500);
+/* 1.7.1 : reprend les saisies faites dans la petite fenêtre du widget. Chacune a un numéro croissant ; KX.wid est gardé
+   en même temps que les montants : une saisie n'est jamais comptée deux fois, même si l'application est coupée. */
+function kxReprise(txt) {
+  let l = []; try { l = JSON.parse(txt).l; } catch (e) {} if (!Array.isArray(l)) return 0;
+  l = l.filter(s => s && kxEnt(s.id) > KX.wid && KX_J.test(s.j) && Number.isSafeInteger(s.v) && s.v >= 0).sort((a, b) => a.id - b.id); if (!l.length) return 0;
+  const n = kxCopie(), br = KXE.br && KXE.br.sale ? JSON.parse(JSON.stringify(KXE.br)) : null;
+  for (const s of l) { n.wid = s.id; const i = +s.c[1], ok = i === 0 || i === 1; if (!(s.c === 'e' || s.c === 'a' || (ok && (s.c[0] === '+' || (s.c[0] === 'p' && s.v <= 1))))) continue;
+    const d = n.j[s.j] || (n.j[s.j] = { e: 0, a: 0, o: [{ p: null, a: 0, s: 0 }, { p: null, a: 0, s: 0 }] }), b = br && br.j === s.j ? br : null;
+    if (s.c === 'e' || s.c === 'a') { d[s.c] = s.v; if (b) b[s.c] = kxBrut(s.v); }
+    else if (s.c[0] === 'p') { d.o[i].p = s.v; if (b) b.o[i].p = s.v; }
+    else { d.o[i].a += s.v; if (b) b.o[i].a = kxBrut((kxLire(b.o[i].a) || 0) + s.v); } }
+  if (!kxSauve(n)) return 0; KXE.br = br; if (CFG && R.r === 'caisse' && $('sheet').hidden) rendre(true, 1); return l.length;
+}
+async function kxImport() { if (!natif) return; try { const r = await plug('Filesystem', 'readFile', { path: 'caisse_saisies.json', directory: 'DATA', encoding: 'utf8' }); kxReprise(r && r.data); } catch (e) { /* aucune saisie */ } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kxImport(); });
+setTimeout(() => kxImport().then(kxWidget), 300);
 
 /* ---------- actions ---------- */
 document.addEventListener('click', e => {

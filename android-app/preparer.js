@@ -18,11 +18,13 @@ if (!/WidgetRaccourcis/.test(m)) m = m.replace(/<\/application>/, '        <rece
 if (!/WidgetRaccourcis/.test(m)) throw new Error('widget non ajouté au manifeste');
 // 1.7.0 : widget « Feuille de caisse » (4 x 2)
 if (!/WidgetCaisse/.test(m)) m = m.replace(/<\/application>/, '        <receiver android:name=".WidgetCaisse" android:exported="false" android:label="Feuille de caisse">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_caisse_info" />\n        </receiver>\n    </application>');
-if (!/WidgetCaisse/.test(m)) throw new Error('widget caisse non ajouté au manifeste');
+// 1.7.1 : petite fenêtre de saisie ouverte par le widget
+if (!/SaisieCaisse/.test(m)) m = m.replace(/<\/application>/, '        <activity android:name=".SaisieCaisse" android:exported="false" android:theme="@style/SaisieCaisse" android:label="Feuille de caisse" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustResize" />\n    </application>');
+if (!/WidgetCaisse/.test(m) || !/SaisieCaisse/.test(m)) throw new Error('widget caisse non ajouté au manifeste');
 fs.writeFileSync(man, m);
 { const J = path.join(A, 'src', 'main', 'java', 'tn', 'elhana', 'superette'); if (!fs.existsSync(path.join(J, 'MainActivity.java'))) throw new Error('MainActivity introuvable : ' + J);
   fs.copyFileSync(path.join(__dirname, 'natif', 'WidgetRaccourcis.java'), path.join(J, 'WidgetRaccourcis.java'));
-  fs.copyFileSync(path.join(__dirname, 'natif', 'WidgetCaisse.java'), path.join(J, 'WidgetCaisse.java'));
+  for (const f of ['WidgetCaisse.java', 'CaisseDonnees.java', 'SaisieCaisse.java']) fs.copyFileSync(path.join(__dirname, 'natif', f), path.join(J, f));
   // en quittant l'application, le widget « Feuille de caisse » affiche les derniers montants
   const MA = path.join(J, 'MainActivity.java'); let a = fs.readFileSync(MA, 'utf8');
   if (!/WidgetCaisse/.test(a)) a = a.replace(/extends BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onStop() {\n        super.onStop();\n        WidgetCaisse.maj(getApplicationContext());\n    }\n}');
