@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,6 +194,7 @@ function synchro(force) { if (SYNC) { ENCORE = true; return SYNC; } SYNC = (asyn
         const av = DIST.length; DIST = DIST.filter(m => !ap.has(m.id) && (ici.has(m.id) || Date.now() - m.recu < 864e5 * 3));
         if (nv || DIST.length !== av) { LS.set('dist', DIST); chg = true; }
         if (nv) toast(nv + ' changement' + (nv > 1 ? 's' : '') + ' reçu' + (nv > 1 ? 's' : '') + ' de l’autre appareil'); } }
+    if (meta.v >= 3) { try { await sauveAuto(); } catch (e) { /* la sauvegarde ne bloque jamais la synchro */ } }
     if (meta.photos && meta.photos.seaux) { let n = 0; for (const [b, h] of Object.entries(meta.photos.seaux)) { if (ST.photosH[b] === h) continue; if (n++ >= 6) break; const o = await relais({ a: 'b', b }); await PH.putMany(o || {}); ST.photosH[b] = h; LS.set('st', ST); chg = true; } if (n > 6) setTimeout(() => synchro(), 1500); }
     ST.ok = Date.now(); ST.err = '';
   } catch (e) { ST.err = String(e && e.message || e); }
@@ -1361,6 +1362,23 @@ function kxCompte(i, fin, J) {
 }
 function kxSauve(neuf) { const av = KX; KX = neuf; if (LS.set('caisse', KX)) { kxWidget(); return true; } KX = av; return false; }
 const kxCopie = () => JSON.parse(JSON.stringify(KX));
+/* 1.7.2 : sauvegarde automatique, une fois par jour, de la feuille de caisse et des ventes du téléphone dans Google Drive (relais v3, 30 jours gardés) */
+const NOM_APP = (() => { const m = (navigator.userAgent || '').match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/); return ((m ? m[1] : 'Android').replace(/[^\w .-]/g, '').trim().slice(0, 40) || 'Android') + ' ' + DEV.slice(-4); })();
+const hache = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + t.length; };
+async function sauveAuto(force) { const j = kxIso(new Date()), S = LS.get('sauveJ', {}), corps = JSON.stringify({ elhanaSauve: 1, d: Date.now(), appareil: NOM_APP, caisse: KX, vente: VT, bon: BN }), h = hache(JSON.stringify({ c: KX, v: VT, b: BN }));
+  if (!force && S.h === h) return false; /* rien de changé */ if (!force && S.f === j && Date.now() - (S.t || 0) < 2 * 3600e3) return false; /* même jour : au plus toutes les 2 h (le fichier du jour est remplacé) */
+  const r = await relais(null, { a: 'sauve', dev: NOM_APP, f: j, data: corps }); if (!r || !r.ok) throw new Error((r && r.err) || 'sauvegarde refusée');
+  LS.set('sauveJ', { f: j, h, t: Date.now() }); if (R.r === 'caisse' && R.a === 'ouvriers') rendre(true, 1); return true; }
+async function kxReprendreDrive() { let r; try { r = await relais({ a: 'sauves' }); } catch (e) { toast('Google Drive injoignable : vérifiez Internet'); return; }
+  const l = (r && r.sauves) || []; if (!r || !r.ok) { toast(r && r.err === 'cle' ? 'Téléphone non relié' : 'Mettez à jour le relais Google (sauvegardes)'); return; } if (!l.length) { toast('Aucune sauvegarde dans Google Drive pour l’instant'); return; }
+  choisir('Sauvegardes dans Google Drive', l.slice(0, 60).map((x, i) => ({ v: i, l: x.f.split('-').reverse().join('/') + (x.dev === NOM_APP ? ' · ce téléphone' : ' · ' + x.dev), n: Math.max(1, Math.round(x.n / 1024)) + ' Ko' })), async i => {
+    const x = l[i]; let o = null; try { o = await relais({ a: 'sauve', dev: x.dev, f: x.f }); } catch (e) {}
+    if (!o || o.elhanaSauve !== 1 || !o.caisse) { toast('Sauvegarde illisible'); return; }
+    const n = kxPropre(o.caisse); n.wid = KX.wid; const nb = Object.keys(n.j).length, nv = (o.vente && Array.isArray(o.vente.h)) ? o.vente.h.length : 0;
+    confirmer('Reprendre la sauvegarde du ' + x.f.split('-').reverse().join('/') + ' ?', `Elle contient <b>${nb} journée${nb > 1 ? 's' : ''}</b> de feuille de caisse et <b>${nv} vente${nv > 1 ? 's' : ''}</b>. Elle remplace la feuille de caisse, les ventes et le bon de commande de ce téléphone.`, 'Remplacer', () => {
+      const av = KX, avV = VT, avB = BN; if (!kxSauve(n)) return; if (o.vente && Array.isArray(o.vente.h)) { VT = { n: Math.max(+o.vente.n || 0, VT.n || 0), cur: VT.cur, h: o.vente.h }; svVT(); }
+      if (o.bon && typeof o.bon === 'object') bnSauve({ l: bnLignes(o.bon.l), h: (Array.isArray(o.bon.h) ? o.bon.h : []).filter(b => b && b.t && Array.isArray(b.l)).map(b => ({ t: b.t, l: bnLignes(b.l) })).slice(0, 50), wid: BN.wid });
+      KXE.br = KXE.bo = null; rendre(); barreAnnuler('Sauvegarde reprise', () => { VT = avV; svVT(); bnSauve(avB); if (kxSauve(av)) { KXE.br = KXE.bo = null; if (R.r === 'caisse') rendre(); } }); }, true); }); }
 
 /* --- brouillon de la journée --- */
 function kxBr(j) { const d = KX.j[j], t = v => (v ? kxBrut(v) : ''); return { j, sale: false, e: d ? kxBrut(d.e) : '', a: d ? kxBrut(d.a) : '', o: [0, 1].map(i => (d ? { p: d.o[i].p, a: t(d.o[i].a), s: t(d.o[i].s) } : { p: null, a: '', s: '' })) }; }
@@ -1430,9 +1448,10 @@ function kxOuvriers() {
     <div class="kx-r"><span>${r < 0 ? 'Acompte en trop' : 'Reste à payer'}</span><b>${kxF(Math.abs(r))} DT</b></div>
     <button type="button" class="btn w kx-g" data-act="kxpaye" data-i="${i}" ${r > 0 ? '' : 'disabled'}>Il a pris tout son salaire</button></div>`; }).join('') +
   `<button type="button" class="btn pri w kx-g" data-act="kxosave">Enregistrer les ouvriers</button>
-  <div class="lbl">Sauvegarde</div><div class="card kx-c"><p class="kx-n">La feuille de caisse est gardée seulement dans ce téléphone. Envoyez une copie sur WhatsApp ou Drive, par exemple chaque semaine.</p>
-  <p class="kx-n"><b>Dernière copie : ${KX.cp ? esc(kxDit(new Date(KX.cp), { day: 'numeric', month: 'long', year: 'numeric' })) : 'jamais'}</b></p>
-  <button type="button" class="btn ok w kx-g" data-act="kxcopie">Envoyer une copie</button><button type="button" class="btn w kx-g" data-act="kxrest">Reprendre une copie</button></div>
+  <div class="lbl">Sauvegarde</div><div class="card kx-c"><p class="kx-n">La feuille de caisse, les ventes et le bon de commande sont sauvegardés tout seuls dans votre Google Drive. Vous pouvez aussi envoyer une copie à la main (WhatsApp…).</p>
+  <p class="kx-n"><b>☁️ Sauvegarde automatique Google Drive : ${(() => { const S = LS.get('sauveJ', {}); return S.t ? esc(kxDit(new Date(S.t), { day: 'numeric', month: 'long' })) + ' à ' + new Date(S.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'pas encore'; })()}</b> (dès qu’il y a du nouveau, au plus toutes les 2 h ; feuille de caisse, ventes et bon de commande ; 30 jours gardés)</p>
+  <p class="kx-n"><b>Dernière copie envoyée à la main : ${KX.cp ? esc(kxDit(new Date(KX.cp), { day: 'numeric', month: 'long', year: 'numeric' })) : 'jamais'}</b></p>
+  <button type="button" class="btn ok w kx-g" data-act="kxcopie">Envoyer une copie</button><button type="button" class="btn w kx-g" data-act="kxdrive">Reprendre depuis Google Drive</button><button type="button" class="btn w kx-g" data-act="kxrest">Reprendre une copie (fichier)</button></div>
   <div class="list"><button type="button" class="it" data-act="kxcache"><span class="tx"><span class="n">Montants sur le widget : ${KX.cache ? 'cachés' : 'affichés'}</span><span class="d">Touchez pour ${KX.cache ? 'les afficher' : 'les cacher'} sur l’écran d’accueil du téléphone</span></span></button></div>`;
 }
 document.addEventListener('input', e => { const x = e.target; if (!x.hasAttribute || !x.hasAttribute('data-kx')) return; const id = x.id, i = +id.slice(-1);
@@ -1455,6 +1474,7 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-act^
   else if (a === 'kxosave') kxOSauve();
   else if (a === 'kxcopie') kxEnvoyerCopie().catch(er => toast('Copie impossible : ' + (er && er.message || er)));
   else if (a === 'kxrest') kxReprendre();
+  else if (a === 'kxdrive') kxReprendreDrive();
   else if (a === 'kxcache') { const n = kxCopie(); n.cache = !n.cache; if (kxSauve(n)) rendre(true, 1); }
   else if (a === 'kxpdfs') { if (kxEnreg()) pdfSalaire(i, KXE.m).catch(er => toast('PDF impossible : ' + (er && er.message || er))); else aller('caisse'); }
   else if (a === 'kxpdf') { if (kxEnreg()) pdfCaisse(KXE.m).catch(er => toast('PDF impossible : ' + (er && er.message || er))); else aller('caisse'); }
