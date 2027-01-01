@@ -22,6 +22,7 @@ public class SaisieCaisse extends Activity {
     private int ouvrier = -1, presence = -1;
     private boolean achats;
     private EditText champ;
+    private Date jour; // fixé à l'ouverture : ne change pas si minuit passe
 
     @Override
     protected void onCreate(Bundle b) {
@@ -32,11 +33,12 @@ public class SaisieCaisse extends Activity {
         achats = "ach".equals(c);
         if ("o1".equals(c)) ouvrier = 0; else if ("o2".equals(c)) ouvrier = 1;
         champ = findViewById(R.id.sc_champ);
-        d = CaisseDonnees.lire(getFilesDir(), new Date());
-        ((TextView) findViewById(R.id.sc_date)).setText(new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(new Date()));
+        jour = b == null ? CaisseDonnees.veille() : new Date(b.getLong("j"));
+        d = CaisseDonnees.lire(getFilesDir(), jour);
+        ((TextView) findViewById(R.id.sc_date)).setText(new SimpleDateFormat("EEE d MMM yyyy", Locale.FRANCE).format(jour));
         if (ouvrier < 0) {
             texte(R.id.sc_titre, achats ? "Achats" : "Espèces");
-            texte(R.id.sc_label, "Montant du jour (DT)");
+            texte(R.id.sc_label, "Montant de cette journée (DT)");
             findViewById(R.id.sc_presence).setVisibility(View.GONE);
             findViewById(R.id.sc_reste).setVisibility(View.GONE);
             long v = achats ? d.a : d.e;
@@ -45,7 +47,7 @@ public class SaisieCaisse extends Activity {
         } else {
             presence = b == null ? d.p[ouvrier] : b.getInt("p", d.p[ouvrier]);
             texte(R.id.sc_titre, d.nom[ouvrier]);
-            texte(R.id.sc_label, d.ac[ouvrier] > 0 ? "Nouvel acompte (déjà pris aujourd’hui : " + CaisseDonnees.montant(d.ac[ouvrier]) + ")" : "Acompte (DT)");
+            texte(R.id.sc_label, d.ac[ouvrier] > 0 ? "Nouvel acompte (déjà pris ce jour : " + CaisseDonnees.montant(d.ac[ouvrier]) + ")" : "Acompte (DT)");
             findViewById(R.id.sc_present).setOnClickListener(v -> { presence = 1; dessiner(); });
             findViewById(R.id.sc_absent).setOnClickListener(v -> { presence = 0; dessiner(); });
             champ.addTextChangedListener(new TextWatcher() {
@@ -66,7 +68,7 @@ public class SaisieCaisse extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("p", presence); }
+    protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("p", presence); b.putLong("j", jour.getTime()); }
 
     private void texte(int id, String t) { ((TextView) findViewById(id)).setText(t); }
 
@@ -98,7 +100,7 @@ public class SaisieCaisse extends Activity {
                 Object[] x = {"p" + ouvrier, presence}, y = {"+" + ouvrier, v};
                 l = pr && ac ? new Object[][]{x, y} : new Object[][]{pr ? x : y};
             }
-            CaisseDonnees.ajouter(getFilesDir(), new Date(), l);
+            CaisseDonnees.ajouter(getFilesDir(), jour, l);
         } catch (Exception e) { dire("Non enregistré : " + e.getMessage()); return; }
         WidgetCaisse.maj(getApplicationContext());
         dire("Enregistré");

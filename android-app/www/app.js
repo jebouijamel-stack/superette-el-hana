@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.7.1';
+const VERSION = '1.7.2';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,7 +125,7 @@ function reduireImg(url) { return new Promise(ok => { const im = new Image(); im
 function depuisWidget(url) {
   const e = (/^elhana:\/\/([a-z]+)/.exec(url || '') || [])[1]; if (!e) return;
   if (e === 'verif' || e === 'saisie' || e === 'ajout') aller(e); /* 1.4.0 : Vérif. prix ouvre l'écran sans lancer la caméra */
-  else if (/^caisse(esp|ach|un|deux)?$/.test(e)) { if (KXE.br && KXE.br.sale) aller('caisse'); else { KXE.vu = kxIso(new Date()); kxVa(KXE.vu); }
+  else if (/^caisse(esp|ach|un|deux)?$/.test(e)) { if (KXE.br && KXE.br.sale) aller('caisse'); else { KXE.vu = kxIso(new Date()); kxVa(kxVeille(KXE.vu)); }
     const c = { caisseesp: 'kxe', caisseach: 'kxa', caisseun: 'kxa0', caissedeux: 'kxa1' }[e]; if (c) setTimeout(() => { const x = $(c); if (x) { x.scrollIntoView({ block: 'center' }); x.focus(); } }, 250); }
   else if (e === 'sync') { aller('synchro'); toast('Synchronisation…'); synchro(true).then(() => toast(ST.err ? 'Échec : ' + ST.err : 'À jour')); }
 }
@@ -1529,8 +1529,12 @@ async function pdfCaisse(m) {
 
 /* --- widget « Feuille de caisse » : le téléphone lit ce petit fichier pour l'afficher sur l'écran d'accueil --- */
 let KX_W = Promise.resolve();
-function kxEtatWidget() { const auj = kxIso(new Date()), v = kxD(auj), d = KX.j[auj]; v.setDate(v.getDate() - 1); const hier = kxIso(v);
-  return { jour: auj, wid: KX.wid, cache: KX.cache, e: d ? d.e : 0, a: d ? d.a : 0, o: [0, 1].map(i => { const w = d ? d.o[i] : {}; return { n: kxNom(i), avant: kxCompte(i, hier).r, p: w.p == null ? -1 : w.p, a: w.a || 0, s: w.s || 0, sal: KX.o[i].sal }; }) }; }
+/* 1.7.2 : le widget remplit la journée PRÉCÉDENTE (le 01/01 → le 31/12). On lui donne le reste avant la veille,
+   puis les journées notées depuis la veille, pour qu'il reste juste les jours suivants sans ouvrir l'application. */
+const kxVeille = (j, n = 1) => { const v = kxD(j); v.setDate(v.getDate() - n); return kxIso(v); };
+function kxEtatWidget() { const auj = kxIso(new Date()), hier = kxVeille(auj), av = kxVeille(auj, 2);
+  return { jour: hier, wid: KX.wid, cache: KX.cache, o: [0, 1].map(i => ({ n: kxNom(i), avant: kxCompte(i, av).r, sal: KX.o[i].sal })),
+    js: Object.keys(KX.j).filter(j => j >= hier).sort().slice(0, 40).map(j => { const d = KX.j[j], v = kxVeille(j); return { jour: j, e: d.e, a: d.a, o: d.o.map((w, i) => ({ p: w.p == null ? -1 : w.p, a: w.a || 0, s: w.s || 0, g: w.p === 1 ? kxCompte(i, j).g - kxCompte(i, v).g : -1 })) }; }) }; }
 function kxWidget() { if (!natif) return; const data = JSON.stringify(kxEtatWidget());
   KX_W = KX_W.then(() => plug('Filesystem', 'writeFile', { path: 'caisse_widget.json', data, directory: 'DATA', encoding: 'utf8' })).catch(() => {}); }
 /* 1.7.1 : reprend les saisies faites dans la petite fenêtre du widget. Chacune a un numéro croissant ; KX.wid est gardé

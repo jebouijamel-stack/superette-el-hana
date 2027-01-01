@@ -12,6 +12,8 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** Données du widget « Feuille de caisse ». Montants en millimes.
     caisse_widget.json : état écrit par l'application (kxWidget) ; « wid » = dernière saisie du widget déjà reprise.
@@ -28,45 +30,68 @@ class CaisseDonnees {
 
     long reste(int i) { return avant[i] + (p[i] == 1 ? gain[i] : 0) - ac[i] - paye[i]; }
 
+    /** Le widget remplit toujours la journée PRÉCÉDENTE : le 01/01 on remplit le 31/12. */
+    static Date veille() { Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_MONTH, -1); return k.getTime(); }
+
+    /** Une journée notée ; g = gain exact calculé par l'application (-1 : pas connu). */
+    private static class Jour { long e, a; final int[] p = {-1, -1}; final long[] ac = {0, 0}, s = {0, 0}, g = {-1, -1}; }
+
+    /** État de la journée d : ce que l'application a écrit, puis les saisies du widget qu'elle n'a pas encore reprises. */
     static CaisseDonnees lire(File dir, Date d) {
         CaisseDonnees c = new CaisseDonnees();
         c.jour = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(d);
         JSONObject o = null;
         try { o = new JSONObject(texte(new File(dir, ETAT))); } catch (Exception x) { /* application pas encore ouverte */ }
-        String j = o == null ? c.jour : o.optString("jour", c.jour);
         JSONArray l = o == null ? null : o.optJSONArray("o");
-        if (o != null) { c.cache = o.optBoolean("cache", false); c.wid = o.optLong("wid", 0); c.e = o.optLong("e", 0); c.a = o.optLong("a", 0); }
+        TreeMap<String, Jour> js = new TreeMap<>();
+        if (o != null) {
+            c.cache = o.optBoolean("cache", false); c.wid = o.optLong("wid", 0);
+            JSONArray q = o.optJSONArray("js");
+            if (q == null) q = new JSONArray().put(o); // fichier de la version 1.7.1 : une seule journée
+            for (int k = 0; k < q.length(); k++) {
+                JSONObject z = q.optJSONObject(k);
+                if (z == null) continue;
+                Jour t = new Jour(); t.e = z.optLong("e", 0); t.a = z.optLong("a", 0);
+                JSONArray w = z.optJSONArray("o");
+                for (int i = 0; i < 2; i++) {
+                    JSONObject x = w == null ? null : w.optJSONObject(i);
+                    if (x != null) { t.p[i] = x.optInt("p", -1); t.ac[i] = x.optLong("a", 0); t.s[i] = x.optLong("s", 0); t.g[i] = x.optLong("g", -1); }
+                }
+                js.put(z.optString("jour"), t);
+            }
+        }
         for (int i = 0; i < 2; i++) {
             JSONObject w = l == null ? null : l.optJSONObject(i);
-            if (w == null) continue;
-            c.nom[i] = w.optString("n", c.nom[i]); c.avant[i] = w.optLong("avant", 0); c.p[i] = w.optInt("p", -1); c.ac[i] = w.optLong("a", 0); c.paye[i] = w.optLong("s", 0);
+            if (w != null) { c.nom[i] = w.optString("n", c.nom[i]); c.avant[i] = w.optLong("avant", 0); }
         }
-        c.gains(l, j);
         JSONArray q = saisies(dir);
-        // les saisies d'un jour passé sont d'abord comptées dans leur jour, puis on avance jusqu'à aujourd'hui
         for (int k = 0; k < q.length(); k++) {
             JSONObject s = q.optJSONObject(k);
             if (s == null || s.optLong("id", 0) <= c.wid) continue;
-            String sj = s.optString("j");
-            if (sj.compareTo(j) > 0) { c.avancer(); j = sj; c.gains(l, j); }
-            if (!sj.equals(j)) continue;
-            c.appliquer(s.optString("c"), s.optLong("v", 0));
+            Jour t = js.get(s.optString("j"));
+            if (t == null) js.put(s.optString("j"), t = new Jour());
+            appliquer(t, s.optString("c"), s.optLong("v", 0));
         }
-        if (c.jour.compareTo(j) > 0) { c.avancer(); c.gains(l, c.jour); }
+        for (Map.Entry<String, Jour> x : js.headMap(c.jour).entrySet()) { c.poser(l, x.getKey(), x.getValue()); c.avancer(); }
+        c.poser(l, c.jour, js.containsKey(c.jour) ? js.get(c.jour) : new Jour());
         return c;
     }
 
+    private void poser(JSONArray l, String j, Jour t) {
+        gains(l, j); e = t.e; a = t.a;
+        for (int i = 0; i < 2; i++) { p[i] = t.p[i]; ac[i] = t.ac[i]; paye[i] = t.s[i]; if (p[i] == 1 && t.g[i] >= 0) gain[i] = t.g[i]; }
+    }
+
     private void avancer() {
-        e = 0; a = 0;
         for (int i = 0; i < 2; i++) { avant[i] = reste(i); p[i] = -1; ac[i] = 0; paye[i] = 0; }
     }
 
-    private void appliquer(String c, long v) {
-        if ("e".equals(c)) e = v;
-        else if ("a".equals(c)) a = v;
+    private static void appliquer(Jour t, String c, long v) {
+        if ("e".equals(c)) t.e = v;
+        else if ("a".equals(c)) t.a = v;
         else if (c.length() == 2 && (c.charAt(1) == '0' || c.charAt(1) == '1')) {
             int i = c.charAt(1) - '0';
-            if (c.charAt(0) == 'p') p[i] = (int) v; else if (c.charAt(0) == '+') ac[i] += v;
+            if (c.charAt(0) == 'p') { if (v != t.p[i]) t.g[i] = -1; t.p[i] = (int) v; } else if (c.charAt(0) == '+') t.ac[i] += v;
         }
     }
 
@@ -90,11 +115,11 @@ class CaisseDonnees {
         try { return new JSONObject(texte(new File(dir, SAISIES))).getJSONArray("l"); } catch (Exception x) { return new JSONArray(); }
     }
 
-    /** Ajoute des saisies { champ, valeur } pour aujourd'hui ; écrit un fichier complet puis le renomme. */
+    /** Ajoute des saisies { champ, valeur } pour la journée d ; écrit un fichier complet puis le renomme. */
     static synchronized void ajouter(File dir, Date d, Object[][] v) throws Exception {
         CaisseDonnees c = lire(dir, d);
         JSONArray av = saisies(dir), l = new JSONArray();
-        long id = Math.max(d.getTime(), c.wid + 1);
+        long id = Math.max(System.currentTimeMillis(), c.wid + 1);
         for (int k = 0; k < av.length(); k++) {
             JSONObject s = av.getJSONObject(k);
             id = Math.max(id, s.optLong("id", 0) + 1);

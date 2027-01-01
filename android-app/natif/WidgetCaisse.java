@@ -13,7 +13,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Widget « Feuille de caisse » : espèces et achats du jour, reste à payer des 2 ouvriers ; chaque case ouvre une petite fenêtre de saisie.
+/** Widget « Feuille de caisse » : espèces et achats de la journée précédente, reste à payer des 2 ouvriers ; chaque case ouvre une petite fenêtre de saisie.
     Les montants viennent de CaisseDonnees. */
 public class WidgetCaisse extends AppWidgetProvider {
     @Override
@@ -33,7 +33,7 @@ public class WidgetCaisse extends AppWidgetProvider {
 
     private static RemoteViews vue(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_caisse);
-        Date d = new Date();
+        Date d = CaisseDonnees.veille();
         v.setTextViewText(R.id.wc_date, new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(d));
         CaisseDonnees o = CaisseDonnees.lire(c.getFilesDir(), d);
         v.setTextViewText(R.id.wc_esp_v, o.e == 0 ? "À remplir" : o.cache ? "Enregistré" : CaisseDonnees.montant(o.e));
