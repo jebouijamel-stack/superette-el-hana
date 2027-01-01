@@ -2,7 +2,7 @@
    Les données viennent du PC magasin (catalogue déposé dans Google Drive) ;
    chaque changement fait ici part au magasin sous forme de petit message, comme le PC maison. */
 'use strict';
-const VERSION = '1.7.2';
+const VERSION = '1.8.0';
 const DEPOT = 'jebouijamel-stack/superette-el-hana';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -127,6 +127,8 @@ function depuisWidget(url) {
   if (e === 'verif' || e === 'saisie' || e === 'ajout') aller(e); /* 1.4.0 : Vérif. prix ouvre l'écran sans lancer la caméra */
   else if (/^caisse(esp|ach|un|deux)?$/.test(e)) { if (KXE.br && KXE.br.sale) aller('caisse'); else { KXE.vu = kxIso(new Date()); kxVa(kxVeille(KXE.vu)); }
     const c = { caisseesp: 'kxe', caisseach: 'kxa', caisseun: 'kxa0', caissedeux: 'kxa1' }[e]; if (c) setTimeout(() => { const x = $(c); if (x) { x.scrollIntoView({ block: 'center' }); x.focus(); } }, 250); }
+  else if (e === 'bon') aller('bon');
+  else if (e === 'bonenvoi') bnImport().then(() => { aller('bon'); setTimeout(() => { if ($('sheet').hidden) bnEnvoyer(BN.l); }, 250); });
   else if (e === 'sync') { aller('synchro'); toast('Synchronisation…'); synchro(true).then(() => toast(ST.err ? 'Échec : ' + ST.err : 'À jour')); }
 }
 if (natif && CAP.Plugins && CAP.Plugins.App && CAP.Plugins.App.addListener) {
@@ -248,7 +250,7 @@ function rendre(doux, force) {
   $('nav').hidden = !CFG;
   const top = doux ? m.scrollTop : 0;
   if (!CFG) { ecranLiaison(m); return; }
-  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu, verif: ecranVerif, vente: ecranVente, caisse: ecranCaisse }[R.r] || ecranAccueil;
+  const E = { accueil: ecranAccueil, articles: ecranArticles, recherche: ecranRecherche, prix: ecranArticles, saisie: ecranSaisie, fiche: ecranFiche, ajout: ecranAjout, inventaire: ecranInventaire, synchro: ecranSynchro, transferts: ecranTransferts, transfert: ecranTransfert, affiches: ecranAffiches, apercu: ecranApercu, verif: ecranVerif, vente: ecranVente, caisse: ecranCaisse, bon: ecranBon }[R.r] || ecranAccueil;
   E(m); vignettes(m); if (doux) m.scrollTop = top;
 }
 function majEtatSync() { const e = document.querySelector('[data-etat]'); if (e) e.outerHTML = carteEtat(); }
@@ -286,6 +288,7 @@ function ligneChangement(m) { const [c, i, t] = STXT[statut(m)]; const d = (m.de
   return `<div class="it"><span class="tx"><span class="n">${esc(m.lbl || 'Changement')}</span><span class="st ${c}">${ic(i, 14, 'currentColor', 3)}${t}${jourCh(m)}</span></span>${d.av != null || d.ap != null ? `<span class="px">${d.av != null ? `<small style="text-decoration:line-through">${esc(d.av)}</small>` : ''}<b>${esc(d.ap == null ? '' : d.ap)}</b></span>` : ''}</div>`; }
 /* icônes 3D de l'accueil (dégradés, reflets et ombres) */
 const IC3D = {
+  bon: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="bn1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><linearGradient id="bn2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#efe4d8"/></linearGradient><linearGradient id="bn3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><filter id="bn4" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5c2205" flood-opacity=".32"/></filter></defs><ellipse cx="48" cy="89" rx="30" ry="4" opacity=".13"/><g filter="url(#bn4)"><rect x="14" y="10" width="58" height="70" rx="9" fill="url(#bn1)"/><rect x="20" y="16" width="46" height="58" rx="5" fill="url(#bn2)"/><g fill="#E8590C"><circle cx="28" cy="28" r="3"/><circle cx="28" cy="40" r="3"/><circle cx="28" cy="52" r="3"/></g><path d="M36 28h22M36 40h22M36 52h12" stroke="#b9ada1" stroke-width="4" stroke-linecap="round"/></g><g filter="url(#bn4)"><circle cx="70" cy="66" r="17" fill="url(#bn3)"/><path d="M62 66h12M70 59l7 7-7 7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
   caisse: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="fck1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A5C"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="fck2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#efe4d8"/></linearGradient><linearGradient id="fck3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#E9A21B"/></linearGradient><filter id="fck5" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5c2205" flood-opacity=".32"/></filter></defs><ellipse cx="48" cy="89" rx="30" ry="4" opacity=".13"/><g filter="url(#fck5)"><rect x="14" y="10" width="58" height="70" rx="9" fill="url(#fck1)"/><rect x="24" y="15" width="44" height="60" rx="5" fill="url(#fck2)"/><path d="M31 27h30M31 38h30M31 49h20" stroke="#c9b8a8" stroke-width="4" stroke-linecap="round"/><path d="M31 63h14" stroke="#E8590C" stroke-width="5" stroke-linecap="round"/><ellipse cx="69" cy="76" rx="17" ry="7" fill="#C27C0E"/><ellipse cx="69" cy="71" rx="17" ry="7" fill="url(#fck3)"/><ellipse cx="69" cy="65" rx="17" ry="7" fill="#C27C0E"/><ellipse cx="69" cy="60" rx="17" ry="7" fill="url(#fck3)"/></g></svg>`,
   vente: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="v1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="v2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient></defs><ellipse cx="50" cy="88" rx="32" ry="4.5" fill="#000" opacity=".14"/><path d="M8 16h12l10 44h44l10-32H26" fill="none" stroke="url(#v2)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 30h52l-8 24H34z" fill="url(#v1)"/><circle cx="36" cy="74" r="7" fill="url(#v2)"/><circle cx="68" cy="74" r="7" fill="url(#v2)"/><path d="M44 36v12M56 36v12M66 36v12" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>`,
   affiche: `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe6dc"/></linearGradient><linearGradient id="a2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27E"/><stop offset="1" stop-color="#D9480F"/></linearGradient><linearGradient id="a3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1e1e1e"/></linearGradient><filter id="a4" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#5c2205" flood-opacity=".35"/></filter></defs>
@@ -343,7 +346,7 @@ function ecranAccueil(m) {
   entete('SUPERETTE EL HANA', 'Gestion des produits et inventaire', '', `<a class="ib" href="#synchro" aria-label="Synchronisation">${ic('sync', 22)}</a><button class="ib" data-act="sombre" aria-label="${sb ? 'Passer en mode clair' : 'Passer en mode sombre'}">${ic(sb ? 'sun' : 'moon', 22)}</button>`);
   const n = INV.lignes.length;
   const T = (href, ico, t, d) => `<a class="t3d" href="${href}"><span class="t3d-i">${IC3D[ico]}</span><b>${t}</b><small>${d}</small></a>`;
-  m.innerHTML = `<a class="t3d t3d-l" href="#vente"><span class="t3d-i">${IC3D.vente}</span><span><b>Vente</b><small>Caisse du téléphone · ${VT.h.filter(v => v.t >= minuit()).length} vente(s) aujourd’hui</small></span></a><a class="t3d t3d-l" href="#caisse"><span class="t3d-i">${IC3D.caisse}</span><span><b>Feuille de caisse</b><small>Journée, acomptes et salaires</small></span></a><div class="t3ds">
+  m.innerHTML = `<a class="t3d t3d-l" href="#vente"><span class="t3d-i">${IC3D.vente}</span><span><b>Vente</b><small>Caisse du téléphone · ${VT.h.filter(v => v.t >= minuit()).length} vente(s) aujourd’hui</small></span></a><div class="t3d2"><a class="t3d t3d-l" href="#caisse"><span class="t3d-i">${IC3D.caisse}</span><span><b>Feuille de caisse</b></span></a><a class="t3d t3d-l" href="#bon"><span class="t3d-i">${IC3D.bon}</span><span><b>Bon de commande</b>${BN.l.length ? `<small>${BN.l.length} article${BN.l.length > 1 ? 's' : ''}</small>` : ''}</span></a></div><div class="t3ds">
    ${T('#articles', 'produits', 'Liste des produits', 'Consulter ou modifier')}
    ${T('#inventaire', 'inventaire', 'Inventaire', n ? n + ' produit' + (n > 1 ? 's' : '') + ' saisi' + (n > 1 ? 's' : '') : 'Tableau des résultats')}
    ${T('#saisie', 'saisie', 'Exécuter inventaire', 'Code-barres ou nom, quantité')}
@@ -1488,17 +1491,17 @@ function kxReprendre() {
   f.addEventListener('cancel', () => f.remove()); f.click();
 }
 
-/* --- PDF (A4, une page) : le mois complet, ou le salaire d'un ouvrier --- */
-async function kxFeuillePdf(titre, m) {
+/* --- PDF (A4) : en-tête commun de la feuille de caisse, du salaire et du bon de commande --- */
+async function kxFeuillePdf(titre, m, sous, droite) {
   if (!window.PDFLib) throw new Error('module PDF absent');
-  const { PDFDocument, StandardFonts, rgb } = window.PDFLib, AQ = [], doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold), pg = doc.addPage([595.28, 841.89]);
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib, AQ = [], doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold); let pg = doc.addPage([595.28, 841.89]);
   const M = 34, cw = 595.28 - 2 * M, OR = rgb(0.76, 0.25, 0.05), NO = rgb(0.17, 0.17, 0.17), GR = rgb(0.45, 0.42, 0.4), FO = rgb(0.99, 0.96, 0.93);
   const net = s => String(s).replace(/−/g, '-').replace(/[\u00a0\u202f]/g, ' ');
   const T = (s, x, y, sz, f, c, al, w) => { s = net(s); f = f || F; if (AR_RE.test(s)) { AQ.push({ pg, t: s, x, y, sz, b: f === FB, col: c === OR ? '#C2410C' : c === GR ? '#73695f' : '#2b2b2b', w: w || 200, al }); return; }
     s = Array.from(s).map(k => { try { F.encodeText(k); return k; } catch (e) { return '?'; } }).join(''); while (w && s.length > 1 && f.widthOfTextAtSize(s, sz) > w) s = s.slice(0, -1); const l = f.widthOfTextAtSize(s, sz); pg.drawText(s, { x: al === 'r' ? x + w - l : al === 'c' ? x + (w - l) / 2 : x, y, size: sz, font: f, color: c || NO }); };
   let y = 841.89 - M;
-  T('SUPERETTE EL HANA', M, y - 14, 16, FB); T(titre, M, y - 14, 13, FB, OR, 'r', cw); T('Montants en dinars tunisiens (DT)', M, y - 29, 9, F, GR); T(kxTitreMois(m), M, y - 30, 11, FB, NO, 'r', cw); y -= 40; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 2, color: OR });
-  return { pg, F, FB, T, M, cw, OR, NO, GR, FO, rgb, y, fin: async (nom, dit) => { await cvFile(doc, AQ); await kxPartager(nom, kxB64(await doc.save()), 'application/pdf', dit); } };
+  T('SUPERETTE EL HANA', M, y - 14, 16, FB); T(titre, M, y - 14, 13, FB, OR, 'r', cw); T(sous == null ? 'Montants en dinars tunisiens (DT)' : sous, M, y - 29, 9, F, GR); T(droite || kxTitreMois(m), M, y - 30, 11, FB, NO, 'r', cw); y -= 40; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 2, color: OR });
+  return { pg, F, FB, T, M, cw, OR, NO, GR, FO, rgb, y, page: () => (pg = doc.addPage([595.28, 841.89])), fin: async (nom, dit) => { await cvFile(doc, AQ); return kxPartager(nom, kxB64(await doc.save()), 'application/pdf', dit); } };
 }
 /* salaire d'un ouvrier pour le mois entier : le compte et les signatures, sans la liste des jours */
 async function pdfSalaire(i, m) {
@@ -1553,6 +1556,108 @@ function kxReprise(txt) {
 async function kxImport() { if (!natif) return; try { const r = await plug('Filesystem', 'readFile', { path: 'caisse_saisies.json', directory: 'DATA', encoding: 'utf8' }); kxReprise(r && r.data); } catch (e) { /* aucune saisie */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kxImport(); });
 setTimeout(() => kxImport().then(kxWidget), 300);
+
+/* ===================== BON DE COMMANDE (1.8.0) =====================
+   Une seule liste en cours, sans prix, gardée dans ce téléphone ; aucun effet sur le stock. Quantités en millièmes (12 → 12000).
+   Le widget ajoute ses saisies dans bon_saisies.json ; mêmes règles que BonDonnees.java. */
+const BN_MAX = 99999000, BN_LIGNES = 300;
+const bnNom = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 80);
+const bnCle = s => bnNom(s).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().trim();
+const bnQ = v => String(v / 1000).replace('.', ',');
+const bnLignes = l => { const r = []; for (const x of Array.isArray(l) ? l : []) if (x && bnCle(x.n) && Number.isSafeInteger(x.q) && x.q > 0 && r.length < BN_LIGNES) r.push({ n: bnNom(x.n), q: Math.min(BN_MAX, x.q) }); return r; };
+let BN = (x => ({ l: bnLignes(x && x.l), h: (Array.isArray(x && x.h) ? x.h : []).filter(b => b && b.t && Array.isArray(b.l)).map(b => ({ t: b.t, l: bnLignes(b.l) })).slice(0, 50), wid: kxEnt(x && x.wid) }))(LS.get('bon', null));
+let BNE = { n: '', q: '1' };                                   // article en cours de saisie
+function bnSauve(n) { if (!LS.set('bon', n)) return false; BN = n; bnWidget(); return true; }
+const bnCopie = () => JSON.parse(JSON.stringify(BN));
+function bnAppliquer(l, c, n, v) {                             // c : '+' ajoute, '=' remplace (0 enlève)
+  n = bnNom(n); const k = bnCle(n), i = l.findIndex(x => bnCle(x.n) === k);
+  if (c === '=' && v === 0) { if (i >= 0) l.splice(i, 1); return; }
+  if (!(v > 0) || !k) return;
+  if (i < 0) l.push({ n, q: Math.min(BN_MAX, v) }); else l[i].q = Math.min(BN_MAX, c === '+' ? l[i].q + v : v);
+}
+const bnLireQ = t => { const v = kxLire(t); return v > 0 && v <= BN_MAX ? v : 0; };
+const bnDate = t => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+function ecranBon(m) {
+  const n = BN.l.length; entete('Bon de commande', n ? n + ' article' + (n > 1 ? 's' : '') + ' à commander' : 'Liste des articles à commander', 'accueil');
+  m.innerHTML = `<div class="card bn-f"><input id="bnN" class="bn-i" autocomplete="off" enterkeyhint="next" maxlength="80" placeholder="Nom de l’article" aria-label="Nom de l’article" value="${esc(BNE.n)}"><div id="bnP"></div>
+   <div class="bn-q"><button type="button" data-act="bnpas" data-d="-1" aria-label="Moins">−</button><input id="bnQ" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="9" aria-label="Quantité" value="${esc(BNE.q)}"><button type="button" data-act="bnpas" data-d="1" aria-label="Plus">+</button><button type="button" class="btn ok" data-act="bnadd">Ajouter</button></div></div>
+  ${n ? `<div class="list">${BN.l.map((x, i) => `<button type="button" class="it" data-act="bnl" data-i="${i}"><span class="tx"><span class="n">${esc(x.n)}</span></span><b class="bn-v">${bnQ(x.q)}</b></button>`).join('')}</div>
+  <div class="row"><button type="button" class="btn grow" data-act="bnfin">Terminer</button><button type="button" class="btn ok grow" data-act="bnenv">Envoyer</button></div>` : '<div class="card empty">Le bon est vide. Ajoutez ce qui manque au fur et à mesure.</div>'}
+  ${BN.h.length ? `<div class="lbl">Anciens bons</div><div class="list">${BN.h.map((b, i) => `<button type="button" class="it" data-act="bnh" data-i="${i}"><span class="tx"><span class="n">${bnDate(b.t)}</span><span class="d">${b.l.length} article${b.l.length > 1 ? 's' : ''} : ${esc(b.l.slice(0, 3).map(x => x.n).join(', '))}${b.l.length > 3 ? '…' : ''}</span></span></button>`).join('')}</div>` : ''}`;
+  const q = $('bnQ'), nom = $('bnN');
+  nom.addEventListener('input', () => { BNE.n = nom.value; bnPropose(); }); q.addEventListener('input', () => { BNE.q = q.value; });
+  nom.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); q.focus(); } });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); bnAjouter(); } });
+  bnPropose();
+}
+function bnPropose() {
+  const el = $('bnP'); if (!el) return; const t = bnNom(BNE.n), k = bnCle(t), d = k && BN.l.find(x => bnCle(x.n) === k);
+  const r = k.length < 2 || BNE.ok === t ? [] : chercher(t, '', 4).res;
+  el.innerHTML = r.map(p => `<button type="button" class="bn-p" data-act="bnp" data-n="${esc(p.nom)}">${surligner(p.nom, t)}</button>`).join('') + (d ? `<p class="kx-n">Déjà dans le bon : <b>${bnQ(d.q)}</b>. La quantité s’ajoute.</p>` : '');
+}
+function bnAjouter() {
+  const v = bnLireQ($('bnQ').value), n = bnNom($('bnN').value);
+  if (!bnCle(n)) { toast('Écrivez le nom de l’article'); $('bnN').focus(); return; } if (!v) { toast('Quantité invalide'); $('bnQ').focus(); return; }
+  const x = bnCopie(); if (x.l.length >= BN_LIGNES && !x.l.some(z => bnCle(z.n) === bnCle(n))) { toast('Le bon est plein (' + BN_LIGNES + ' articles)'); return; }
+  bnAppliquer(x.l, '+', n, v); if (!bnSauve(x)) return; BNE = { n: '', q: '1' }; rendre(true, 1); toast('Ajouté : ' + n + ' × ' + bnQ(v)); $('bnN').focus();
+}
+function bnModifier(i) {
+  const x = BN.l[i]; if (!x) return;
+  feuille(`<h3>${esc(x.n)}</h3><div style="font-size:12.5px;font-weight:700;color:var(--s);margin-bottom:-6px">Quantité</div><input class="qty" id="qe" inputmode="decimal" maxlength="9" value="${bnQ(x.q)}">
+   <div class="row"><button class="btn dan" style="flex:1" data-s>${ic('del', 20)}Enlever</button><button class="btn ok" style="flex:1.4" data-y>${ic('check', 20, '#fff')}Valider</button></div><button class="btn w" data-x>Fermer</button>`, b => {
+    const q = b.querySelector('#qe'); setTimeout(() => { q.focus(); q.select(); }, 80);
+    const poser = v => { const n = bnCopie(), av = BN.l; bnAppliquer(n.l, '=', x.n, v); if (!bnSauve(n)) return; fermer(); rendre(true, 1); if (v) toast('Quantité enregistrée'); else barreAnnuler('Article enlevé', () => { const r = bnCopie(); r.l = av; if (bnSauve(r) && R.r === 'bon') rendre(true, 1); }); };
+    const ok = () => { const v = bnLireQ(q.value); if (!v) { toast('Quantité invalide'); return; } poser(v); };
+    b.querySelector('[data-y]').onclick = ok; q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); b.querySelector('[data-s]').onclick = () => poser(0); b.querySelector('[data-x]').onclick = () => fermer(); });
+}
+const bnTexte = (l, t) => 'BON DE COMMANDE\nSUPERETTE EL HANA\n' + bnDate(t) + '\n\n' + l.map(x => '• ' + x.n + ' : ' + bnQ(x.q)).join('\n');
+/* envoi : texte (WhatsApp, SMS…) ou PDF. Pour le bon en cours (pas un ancien), proposer ensuite d'en commencer un nouveau */
+function bnEnvoyer(l, t) {
+  if (!l.length) { toast('Le bon est vide'); return; } const d = t || Date.now();
+  feuille(`<h3>Envoyer le bon</h3><p>${l.length} article${l.length > 1 ? 's' : ''} · ${bnDate(d)}</p><button class="btn ok w" data-t>Message (WhatsApp, SMS…)</button><button class="btn w" data-p>PDF (imprimer ou envoyer)</button>${t ? '<button class="btn w" data-r>Remettre ces articles dans le bon</button><button class="btn dan w" data-s>Effacer cet ancien bon</button>' : ''}<button class="btn w" data-x>Fermer</button>`, b => {
+    const faire = f => async () => { fermer(); try { if (await f() !== false && !t) setTimeout(bnFinir, 400); } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Envoi impossible : ' + (e && e.message || e)); } };
+    b.querySelector('[data-t]').onclick = faire(async () => { const x = bnTexte(l, d); if (natif) await plug('Share', 'share', { title: 'Bon de commande', text: x, dialogTitle: 'Envoyer le bon de commande' }); else { await navigator.clipboard.writeText(x); toast('Texte du bon copié'); } });
+    b.querySelector('[data-p]').onclick = faire(() => pdfBon(l, d));
+    b.querySelector('[data-x]').onclick = () => fermer(); if (!t) return;
+    b.querySelector('[data-r]').onclick = () => { const n = bnCopie(), av = BN.l; l.forEach(x => { if (!n.l.some(z => bnCle(z.n) === bnCle(x.n))) n.l.push({ n: x.n, q: x.q }); }); n.l = n.l.slice(0, BN_LIGNES); if (!bnSauve(n)) return; fermer(); rendre(true, 1); $('main').scrollTop = 0; barreAnnuler('Articles remis dans le bon', () => { const r = bnCopie(); r.l = av; if (bnSauve(r) && R.r === 'bon') rendre(true, 1); }); };
+    b.querySelector('[data-s]').onclick = () => { const n = bnCopie(), av = BN.h; n.h = n.h.filter(z => z.t !== t); if (!bnSauve(n)) return; fermer(); rendre(true, 1); barreAnnuler('Ancien bon effacé', () => { const r = bnCopie(); r.h = av; if (bnSauve(r) && R.r === 'bon') rendre(true, 1); }); }; });
+}
+function bnFinir() {
+  if (!BN.l.length || R.r !== 'bon' || !$('sheet').hidden) return;
+  confirmer('Commencer un nouveau bon ?', 'Ce bon sera rangé dans « Anciens bons » et la liste sera vide.', 'Nouveau bon', () => { const n = bnCopie(), av = BN; n.h.unshift({ t: Date.now(), l: n.l }); n.h = n.h.slice(0, 50); n.l = []; if (!bnSauve(n)) return; rendre(true, 1); $('main').scrollTop = 0;
+    barreAnnuler('Bon rangé', () => { const r = bnCopie(); r.l = av.l.concat(r.l.filter(x => !av.l.some(z => bnCle(z.n) === bnCle(x.n)))); r.h = av.h; if (bnSauve(r) && R.r === 'bon') rendre(true, 1); }); });
+}
+async function pdfBon(l, t) {
+  const P = await kxFeuillePdf('BON DE COMMANDE', '', MAG.adr + ' · Tél. ' + MAG.tel, bnDate(t)), { F, FB, T, M, cw, NO, GR, FO, rgb } = P; let pg = P.pg, y = P.y - 30;
+  const tete = () => { pg.drawRectangle({ x: M, y: y - 7, width: cw, height: 23, color: NO }); T('N°', M + 8, y, 10.5, FB, rgb(1, 1, 1)); T('Article', M + 42, y, 10.5, FB, rgb(1, 1, 1)); T('Quantité', M, y, 10.5, FB, rgb(1, 1, 1), 'r', cw - 12); };
+  tete(); l.forEach((x, i) => { if (y < 70) { pg = P.page(); y = 841.89 - 50; tete(); } y -= 22; if (i % 2) pg.drawRectangle({ x: M, y: y - 6.5, width: cw, height: 22, color: FO }); T(String(i + 1), M + 8, y, 11, F, GR); T(x.n, M + 42, y, 11.5, F, NO, '', cw - 140); T(bnQ(x.q), M, y, 12.5, FB, NO, 'r', cw - 12); });
+  y -= 14; pg.drawLine({ start: { x: M, y }, end: { x: M + cw, y }, thickness: 1, color: NO }); T(l.length + ' article' + (l.length > 1 ? 's' : ''), M, y - 16, 10.5, FB, NO, 'r', cw - 12);
+  return P.fin('Bon_de_commande_' + kxIso(new Date(t)) + '.pdf', 'Imprimer ou envoyer le bon de commande');
+}
+/* --- widget --- */
+let BN_W = Promise.resolve(), BN_NOMS = '';
+const bnEcrire = (path, data) => { BN_W = BN_W.then(() => plug('Filesystem', 'writeFile', { path, data, directory: 'DATA', encoding: 'utf8' })).catch(() => {}); return BN_W; };
+function bnWidget() { if (natif) bnEcrire('bon_widget.json', JSON.stringify({ wid: BN.wid, l: BN.l })); }
+function bnNoms() { if (!natif || !L.length) return; const d = JSON.stringify(L.map(p => p.nom).sort((a, b) => a.localeCompare(b, 'fr'))); if (d !== BN_NOMS) { BN_NOMS = d; bnEcrire('bon_noms.json', d); } }
+function bnReprise(txt) {
+  let l = []; try { l = JSON.parse(txt).l; } catch (e) {} if (!Array.isArray(l)) return 0;
+  l = l.filter(s => s && kxEnt(s.id) > BN.wid && (s.c === '+' || s.c === '=') && typeof s.n === 'string' && kxEnt(s.v) === s.v).sort((a, b) => a.id - b.id); if (!l.length) return 0;
+  const n = bnCopie(); for (const s of l) { n.wid = s.id; bnAppliquer(n.l, s.c, s.n, s.v); }
+  if (!bnSauve(n)) return 0; if (CFG && (R.r === 'bon' || R.r === 'accueil') && $('sheet').hidden) rendre(true, 1); return l.length;
+}
+async function bnImport() { if (!natif) return; try { const r = await plug('Filesystem', 'readFile', { path: 'bon_saisies.json', directory: 'DATA', encoding: 'utf8' }); bnReprise(r && r.data); } catch (e) { /* aucune saisie */ } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bnImport(); else bnNoms(); });
+setTimeout(() => bnImport().then(bnWidget).then(bnNoms), 400);
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act^="bn"]'); if (!t) return; const a = t.dataset.act, i = +t.dataset.i;
+  if (a === 'bnadd') bnAjouter();
+  else if (a === 'bnpas') { const q = $('bnQ'), v = (kxLire(q.value) || 0) + t.dataset.d * 1000; if (v > 0 && v <= BN_MAX) { q.value = bnQ(v); BNE.q = q.value; } }
+  else if (a === 'bnp') { BNE.n = BNE.ok = bnNom(t.dataset.n); $('bnN').value = BNE.n; bnPropose(); $('bnQ').focus(); }
+  else if (a === 'bnl') bnModifier(i);
+  else if (a === 'bnenv') bnEnvoyer(BN.l);
+  else if (a === 'bnfin') bnFinir();
+  else if (a === 'bnh') { const b = BN.h[i]; if (b) bnEnvoyer(b.l, b.t); }
+});
 
 /* ---------- actions ---------- */
 document.addEventListener('click', e => {

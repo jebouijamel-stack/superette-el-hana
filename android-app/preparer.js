@@ -21,14 +21,17 @@ if (!/WidgetCaisse/.test(m)) m = m.replace(/<\/application>/, '        <receiver
 // 1.7.1 : petite fenêtre de saisie ouverte par le widget
 if (!/SaisieCaisse/.test(m)) m = m.replace(/<\/application>/, '        <activity android:name=".SaisieCaisse" android:exported="false" android:theme="@style/SaisieCaisse" android:label="Feuille de caisse" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustResize" />\n    </application>');
 if (!/WidgetCaisse/.test(m) || !/SaisieCaisse/.test(m)) throw new Error('widget caisse non ajouté au manifeste');
+// 1.8.0 : widget « Bon de commande » (liste) et sa petite fenêtre
+if (!/WidgetBon/.test(m)) m = m.replace(/<\/application>/, '        <receiver android:name=".WidgetBon" android:exported="false" android:label="Bon de commande">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_bon_info" />\n        </receiver>\n        <service android:name=".ListeBon" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />\n        <activity android:name=".SaisieBon" android:exported="false" android:theme="@style/SaisieCaisse" android:label="Bon de commande" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustResize" />\n    </application>');
+if (!/WidgetBon/.test(m) || !/ListeBon/.test(m) || !/SaisieBon/.test(m)) throw new Error('widget bon non ajouté au manifeste');
 fs.writeFileSync(man, m);
 { const J = path.join(A, 'src', 'main', 'java', 'tn', 'elhana', 'superette'); if (!fs.existsSync(path.join(J, 'MainActivity.java'))) throw new Error('MainActivity introuvable : ' + J);
   fs.copyFileSync(path.join(__dirname, 'natif', 'WidgetRaccourcis.java'), path.join(J, 'WidgetRaccourcis.java'));
-  for (const f of ['WidgetCaisse.java', 'CaisseDonnees.java', 'SaisieCaisse.java']) fs.copyFileSync(path.join(__dirname, 'natif', f), path.join(J, f));
+  for (const f of ['WidgetCaisse.java', 'CaisseDonnees.java', 'SaisieCaisse.java', 'WidgetBon.java', 'ListeBon.java', 'BonDonnees.java', 'SaisieBon.java']) fs.copyFileSync(path.join(__dirname, 'natif', f), path.join(J, f));
   // en quittant l'application, le widget « Feuille de caisse » affiche les derniers montants
   const MA = path.join(J, 'MainActivity.java'); let a = fs.readFileSync(MA, 'utf8');
-  if (!/WidgetCaisse/.test(a)) a = a.replace(/extends BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onStop() {\n        super.onStop();\n        WidgetCaisse.maj(getApplicationContext());\n    }\n}');
-  if (!/WidgetCaisse/.test(a)) throw new Error('MainActivity : mise à jour du widget non ajoutée'); fs.writeFileSync(MA, a); }
+  if (!/WidgetCaisse/.test(a)) a = a.replace(/extends BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onStop() {\n        super.onStop();\n        WidgetCaisse.maj(getApplicationContext());\n        WidgetBon.maj(getApplicationContext());\n    }\n}');
+  if (!/WidgetBon/.test(a)) throw new Error('MainActivity : mise à jour du widget non ajoutée'); fs.writeFileSync(MA, a); }
 const R = path.join(A, 'src', 'main', 'res'), S = path.join(__dirname, 'res');
 for (const d of fs.readdirSync(S)) for (const f of fs.readdirSync(path.join(S, d))) { fs.mkdirSync(path.join(R, d), { recursive: true }); fs.copyFileSync(path.join(S, d, f), path.join(R, d, f)); }
 const bg = path.join(R, 'values', 'ic_launcher_background.xml');

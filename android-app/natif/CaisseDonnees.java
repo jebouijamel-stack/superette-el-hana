@@ -64,7 +64,7 @@ class CaisseDonnees {
             JSONObject w = l == null ? null : l.optJSONObject(i);
             if (w != null) { c.nom[i] = w.optString("n", c.nom[i]); c.avant[i] = w.optLong("avant", 0); }
         }
-        JSONArray q = saisies(dir);
+        JSONArray q = saisies(dir, SAISIES);
         for (int k = 0; k < q.length(); k++) {
             JSONObject s = q.optJSONObject(k);
             if (s == null || s.optLong("id", 0) <= c.wid) continue;
@@ -111,14 +111,14 @@ class CaisseDonnees {
         }
     }
 
-    private static JSONArray saisies(File dir) {
-        try { return new JSONObject(texte(new File(dir, SAISIES))).getJSONArray("l"); } catch (Exception x) { return new JSONArray(); }
+    static JSONArray saisies(File dir, String nom) {
+        try { return new JSONObject(texte(new File(dir, nom))).getJSONArray("l"); } catch (Exception x) { return new JSONArray(); }
     }
 
     /** Ajoute des saisies { champ, valeur } pour la journée d ; écrit un fichier complet puis le renomme. */
     static synchronized void ajouter(File dir, Date d, Object[][] v) throws Exception {
         CaisseDonnees c = lire(dir, d);
-        JSONArray av = saisies(dir), l = new JSONArray();
+        JSONArray av = saisies(dir, SAISIES), l = new JSONArray();
         long id = Math.max(System.currentTimeMillis(), c.wid + 1);
         for (int k = 0; k < av.length(); k++) {
             JSONObject s = av.getJSONObject(k);
@@ -126,12 +126,16 @@ class CaisseDonnees {
             if (s.optLong("id", 0) > c.wid) l.put(s);
         }
         for (Object[] x : v) l.put(new JSONObject().put("id", id++).put("j", c.jour).put("c", x[0]).put("v", ((Number) x[1]).longValue()));
-        File t = new File(dir, SAISIES + ".tmp");
-        try (FileOutputStream s = new FileOutputStream(t)) { s.write(new JSONObject().put("l", l).toString().getBytes("UTF-8")); s.getFD().sync(); }
-        if (!t.renameTo(new File(dir, SAISIES))) throw new Exception("écriture impossible");
+        ecrire(dir, SAISIES, l);
     }
 
-    private static String texte(File f) throws Exception {
+    static void ecrire(File dir, String nom, JSONArray l) throws Exception {
+        File t = new File(dir, nom + ".tmp");
+        try (FileOutputStream s = new FileOutputStream(t)) { s.write(new JSONObject().put("l", l).toString().getBytes("UTF-8")); s.getFD().sync(); }
+        if (!t.renameTo(new File(dir, nom))) throw new Exception("écriture impossible");
+    }
+
+    static String texte(File f) throws Exception {
         try (FileInputStream s = new FileInputStream(f)) {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] t = new byte[4096]; int n;
